@@ -1,0 +1,1033 @@
+---
+title: "PA03 · Cuaderno único de análisis"
+output:
+  html_document:
+    toc: true
+    toc_depth: 1
+    number_sections: true
+---
+
+```{r configuracion, include=FALSE}
+knitr::opts_chunk$set(echo = FALSE, message = FALSE, warning = FALSE,
+                      fig.width = 7, fig.height = 5)
+```
+
+# Fundamentos de las técnicas utilizadas
+
+El análisis combina métricas de ecología del paisaje, registros de
+biodiversidad y procedimientos estadísticos exploratorios. La unidad
+espacial principal es una ventana de 2 km, delimitada por el municipio.
+
+## Métricas de estructura del paisaje
+
+A partir de ESA WorldCover 2021 se calculan las siguientes métricas:
+
+- **PLAND:** porcentaje del paisaje ocupado por una clase.
+- **NP:** número de parches de una clase.
+- **PD:** densidad de parches por unidad de superficie.
+- **ED:** densidad de bordes, expresada en m/ha.
+- **LPI:** porcentaje del paisaje ocupado por el parche mayor.
+- **SHDI:** índice de diversidad de Shannon aplicado a las
+  proporciones de las clases de cobertura.
+
+Las expresiones principales son:
+
+$$
+PLAND_i = 100\frac{A_i}{A}
+$$
+
+$$
+PD_i = \frac{N_i}{A}10^6
+$$
+
+$$
+ED = \frac{E}{A}10^4
+$$
+
+$$
+LPI = 100\frac{\max(a_{ij})}{A}
+$$
+
+$$
+SHDI = -\sum_{i=1}^{m}p_i\ln(p_i)
+$$
+
+donde $A$ es el área total en m², $A_i$ es el área de la clase
+$i$, $N_i$ su número de parches, $E$ la longitud total de bordes
+en metros, $a_{ij}$ el área de un parche y $p_i$ la proporción
+del paisaje ocupada por la clase $i$.
+
+## Riqueza observada y regresión de Poisson
+
+La riqueza observada es el número de especies diferentes registradas
+por GBIF en cada ventana. Se utiliza un modelo lineal generalizado
+(GLM) de Poisson para explorar su relación con la estructura
+del paisaje:
+
+$$
+S_i \sim \operatorname{Poisson}(\mu_i)
+$$
+
+$$
+\log(\mu_i) =
+\beta_0 +
+\beta_1 ED_i^* +
+\beta_2 SHDI_i^* +
+\beta_3\log(1+N_i)
+$$
+
+donde $S_i$ es la riqueza observada, $\mu_i$ su valor esperado,
+$ED_i^*$ y $SHDI_i^*$ son predictores estandarizados, y $N_i$
+es el número de registros GBIF.
+
+El término $\log(1+N_i)$ es un **predictor estimado**, no un
+*offset*. Aproxima diferencias en intensidad de observación,
+pero no constituye una corrección completa del esfuerzo de muestreo.
+
+## Comparación entre municipios: Kruskal–Wallis
+
+Se utiliza Kruskal–Wallis para contrastar si las distribuciones
+de ED y SHDI difieren entre los tres municipios, utilizando
+los rangos de los valores observados:
+
+$$
+H =
+\frac{12}{n(n+1)}
+\sum_{j=1}^{k}
+\frac{R_j^2}{n_j}
+-3(n+1)
+$$
+
+donde $R_j$ es la suma de rangos del grupo $j$, $n_j$ su tamaño,
+$n$ el total de observaciones y $k$ el número de grupos.
+En presencia de empates se aplica la corrección correspondiente.
+
+Cuando procede, se realizan comparaciones de Wilcoxon por pares,
+ajustando los valores $p$ mediante el procedimiento de Holm.
+
+## Autocorrelación espacial: Moran global
+
+El índice global de Moran evalúa si los valores de ventanas
+vecinas tienden a parecerse:
+
+$$
+I =
+\frac{n}{S_0}
+\frac{
+\sum_i\sum_j w_{ij}(x_i-\bar{x})(x_j-\bar{x})
+}{
+\sum_i(x_i-\bar{x})^2
+}
+$$
+
+donde $w_{ij}$ representa la relación de vecindad entre ventanas
+y $S_0=\sum_i\sum_j w_{ij}$.
+
+Se utiliza vecindad de tipo reina y una prueba de permutaciones
+con 999 simulaciones. Se evalúa Moran para ED y SHDI, y también
+para los residuos de Pearson del modelo Poisson:
+
+$$
+r_i =
+\frac{S_i-\hat{\mu}_i}{\sqrt{\hat{\mu}_i}}
+$$
+
+Valores positivos de Moran sugieren agrupamiento espacial de
+valores similares; valores negativos sugieren alternancia espacial.
+
+La autocorrelación significativa en los residuos indica que
+el modelo puede haber dejado estructura espacial sin explicar.
+
+## Alcance de la inferencia
+
+Los análisis son exploratorios. Las ventanas de un mismo municipio
+no constituyen necesariamente observaciones independientes.
+Además, los registros GBIF presentan heterogeneidad espacial
+en el esfuerzo de observación. Por ello, los valores $p$
+no deben interpretarse como evidencia causal ni como
+inferencias representativas de todos los municipios del país.
+
+## Laboratorio visual: cómo cambian los índices al reorganizar el mosaico
+
+Los siguientes mosaicos son **ejemplos didácticos sintéticos**, no datos de los municipios. En verde aparece la clase 10 (cobertura arbórea) y en amarillo la clase 30 (herbazal). Cada pareja conserva el mismo tamaño de píxel y extensión. El número mostrado es calculado realmente con `landscapemetrics`, no estimado visualmente. **PLAND, NP y PD se refieren a la clase 10**; ED, LPI y SHDI se calculan para el paisaje completo. El índice de diversidad SHDI puede mantenerse idéntico aunque la disposición de los parches cambie.
+
+
+```{r mosaicos-indices-didacticos, fig.width=12, fig.height=11, fig.cap="Ejemplos sintéticos de seis métricas de ecología del paisaje calculadas mediante `landscapemetrics`. El verde representa cobertura arbórea (clase 10 de ESA WorldCover) y el amarillo, herbazal (clase 30). PLAND, NP, PD y LPI se calculan para la clase arbórea, mientras que ED y SHDI corresponden al paisaje completo. En PD se modifica la resolución espacial manteniendo constante la configuración de celdas, para ilustrar el efecto del área sobre la densidad de parches. Los mosaicos son ejemplos didácticos y no representan coberturas reales.", warning=FALSE, message=FALSE}
+# Laboratorio visual de métricas de ecología del paisaje
+# Solo requiere terra y landscapemetrics.
+# No necesita archivos de GEE.
+#
+# Clases ESA WorldCover:
+# 10 = Cobertura arbórea
+# 30 = Herbazal
+#
+# Los mosaicos son sintéticos y no representan paisajes reales.
+n <- 12L
+
+# 1. Construcción de los mosaicos -------------------------------
+bloque <- matrix(30L, n, n)
+bloque[3:10, 3:10] <- 10L
+mitad <- matrix(30L, n, n)
+mitad[, 1:6] <- 10L
+alternado <- matrix(30L, n, n)
+alternado[seq(1, n, by=2), ] <- 10L
+pequeno <- matrix(30L, n, n)
+pequeno[5:7, 5:7] <- 10L
+parches <- matrix(30L, n, n)
+parches[2:4, 2:4] <- 10L
+parches[8:10, 8:10] <- 10L
+parches[2:4, 8:10] <- 10L
+
+# Mosaico con numerosos parches pequeños y separados
+fragmentado <- matrix(30L, n, n)
+fragmentado[seq(2, 11, by=3),
+            seq(2, 11, by=3)] <- 10L
+uniforme <- matrix(10L, n, n)
+
+# 2. Conversión a ráster y cálculo de métricas ------------------
+indice_mosaico <- function(m, metrica, resolucion=10) {
+  r <- terra::rast(
+    nrows = nrow(m),
+    ncols = ncol(m),
+    xmin = 0,
+    xmax = ncol(m) * resolucion,
+    ymin = 0,
+    ymax = nrow(m) * resolucion,
+    crs = "EPSG:32619"
+  )
+  terra::values(r) <- as.vector(
+    t(m[nrow(m):1, , drop=FALSE])
+  )
+  # LPI se calcula a nivel de clase, no de paisaje.
+  codigo <- switch(
+    metrica,
+    PLAND = "lsm_c_pland",
+    NP    = "lsm_c_np",
+    PD    = "lsm_c_pd",
+    ED    = "lsm_l_ed",
+    LPI   = "lsm_c_lpi",
+    SHDI  = "lsm_l_shdi"
+  )
+  z <- as.data.frame(
+    landscapemetrics::calculate_lsm(
+      r,
+      what = codigo,
+      directions = 8
+    )
+  )
+  # Métricas correspondientes exclusivamente a árboles
+  if (metrica %in% c("PLAND", "NP", "PD", "LPI")) {
+    z <- z[
+      !is.na(z$class) & z$class == 10,
+      ,
+      drop=FALSE
+    ]
+  }
+  if (!nrow(z)) return(NA_real_)
+  z$value[1]
+}
+
+# 3. Representación gráfica de los mosaicos --------------------
+dibujar_mosaico <- function(m, x0) {
+  for (fila in seq_len(nrow(m))) {
+    for (col in seq_len(ncol(m))) {
+      graphics::rect(
+        x0 + col - 1,
+        nrow(m) - fila,
+        x0 + col,
+        nrow(m) - fila + 1,
+        col = if (m[fila, col] == 10L) {
+          "#006400"
+        } else {
+          "#FFFF4C"
+        },
+        border = NA
+      )
+    }
+  }
+  graphics::rect(
+    x0, 0,
+    x0 + ncol(m),
+    nrow(m),
+    border = "grey30",
+    lwd = 0.8
+  )
+}
+
+# 4. Casos didácticos ------------------------------------------
+casos <- list(
+  list(
+    sigla = "PLAND",
+    a = pequeno,
+    b = mitad,
+    resolucion_a = 10,
+    resolucion_b = 10,
+    idea = "Porcentaje de superficie arbórea"
+  ),
+  list(
+    sigla = "NP",
+    a = bloque,
+    b = parches,
+    resolucion_a = 10,
+    resolucion_b = 10,
+    idea = "Número de parches arbóreos"
+  ),
+  list(
+    sigla = "PD",
+    a = parches,
+    b = parches,
+    resolucion_a = 10,
+    resolucion_b = 20,
+    idea = "Densidad de parches (n/100 ha)"
+  ),
+  list(
+    sigla = "ED",
+    a = mitad,
+    b = alternado,
+    resolucion_a = 10,
+    resolucion_b = 10,
+    idea = "Densidad de bordes (m/ha)"
+  ),
+  list(
+    sigla = "LPI",
+    a = bloque,
+    b = fragmentado,
+    resolucion_a = 10,
+    resolucion_b = 10,
+    idea = "Mayor parche arbóreo (%)"
+  ),
+  list(
+    sigla = "SHDI",
+    a = uniforme,
+    b = mitad,
+    resolucion_a = 10,
+    resolucion_b = 10,
+    idea = "Diversidad de coberturas (Shannon)"
+  )
+)
+
+# 5. Figura comparativa ----------------------------------------
+op <- graphics::par(
+  mfrow = c(3, 2),
+  mar = c(3.5, 1, 3.7, 1),
+  oma = c(0, 0, 0, 0)
+)
+
+for (caso in casos) {
+  graphics::plot.new()
+  graphics::plot.window(
+    xlim = c(0, 27),
+    ylim = c(-4, 15),
+    asp = 1
+  )
+  dibujar_mosaico(caso$a, 0)
+  dibujar_mosaico(caso$b, 15)
+  va <- indice_mosaico(
+    caso$a,
+    caso$sigla,
+    caso$resolucion_a
+  )
+  vb <- indice_mosaico(
+    caso$b,
+    caso$sigla,
+    caso$resolucion_b
+  )
+  graphics::text(
+    6, -1.5,
+    sprintf("A: %.2f", va),
+    cex = 0.75
+  )
+  graphics::text(
+    21, -1.5,
+    sprintf("B: %.2f", vb),
+    cex = 0.75
+  )
+  # En PD se indica la resolución para que el estudiante
+  # comprenda por qué cambia la densidad.
+  if (caso$sigla == "PD") {
+    graphics::text(
+      6, -3,
+      "Celda: 10 m",
+      cex = 0.65
+    )
+    graphics::text(
+      21, -3,
+      "Celda: 20 m",
+      cex = 0.65
+    )
+  }
+  graphics::title(
+    main = paste0(caso$sigla, " · ", caso$idea),
+    cex.main = 0.85
+  )
+}
+graphics::par(op)
+```
+
+**Para interpretar las figuras:** una mayor densidad de parches o de bordes no implica necesariamente menor biodiversidad; las consecuencias dependen del taxón, la escala y el contexto. En particular, SHDI refleja diversidad de **coberturas**, no riqueza florística. En los análisis reales, `landscapemetrics` calcula los índices sobre el ráster municipal enmascarado y sobre las ventanas, no sobre estos mosaicos didácticos.
+
+
+
+
+
+
+# Preparación del entorno
+
+Este cuaderno contiene todo **código R que necesitarás** en la práctica. Ejecútalo por bloques
+interactivamente desde la raíz del proyecto o téjelo completo. `plantilla.Rmd`
+lo incorpora como hijo. Los resultados científicos requieren los tres GeoTIFF
+reales de GEE; **no se simulan datos**. La primera ejecución se detendrá en
+`set.seed()` hasta que escribas tu semilla.
+
+## Instalación condicionada de paquetes
+
+Este bloque comprueba paquetes. Instala los faltantes **interactivamente** antes
+de tejer el documento; no se ejecuta durante la compilación.
+
+```{r instalar-paquetes, eval=FALSE}
+paquetes <- c('rmarkdown','bookdown','knitr','sf','terra','dplyr',
+              'tidyr','ggplot2','landscapemetrics','spdep','readr')
+faltantes <- setdiff(paquetes, rownames(installed.packages()))
+if (length(faltantes)) install.packages(faltantes)
+```
+
+```{r verificar-paquetes}
+requeridos <- c('sf','terra','dplyr','tidyr','ggplot2',
+                'landscapemetrics','spdep','knitr')
+faltantes <- requeridos[!vapply(
+  requeridos, requireNamespace, logical(1), quietly=TRUE)]
+if (length(faltantes)) stop(
+  'Instala primero: ',paste(faltantes,collapse=', '))
+```
+
+# Funciones auxiliares
+
+Se definen aquí, no en scripts externos. Inventarían los municipios y depuran
+preliminarmente las ocurrencias GBIF. La revisión taxonómica requiere además
+una auditoría documentada.
+
+```{r funciones-auxiliares}
+# Funciones de apoyo para los insumos municipales reales (sin H3).
+catalogo_municipios <- function(base="datos/entrada/datos_por_municipio") {
+  carpetas <- list.dirs(base, full.names=TRUE, recursive=FALSE)
+  out <- lapply(carpetas, function(carpeta) {
+    nombre <- basename(carpeta)
+    csv <- list.files(carpeta, "^gbif_flora_.*\\.csv$", full.names=TRUE)
+    gpkg <- list.files(carpeta, "^municipio_.*\\.gpkg$", full.names=TRUE)
+    if (length(csv)!=1L || length(gpkg)!=1L) stop("Archivos inesperados: ", carpeta)
+    data.frame(carpeta=nombre, codigo=substr(nombre,1,6),
+               gbif=csv, limite=gpkg, stringsAsFactors=FALSE)
+  })
+  do.call(rbind,out)
+}
+
+leer_gbif <- function(ruta, limite, crs_metrico=32619) {
+  x <- read.csv(ruta, stringsAsFactors=FALSE, na.strings=c("", "NA"))
+  requeridos <- c("decimalLongitude", "decimalLatitude")
+  if (!all(requeridos %in% names(x))) stop("Faltan coordenadas GBIF")
+  taxon <- intersect(c("especie","scientificName"),names(x))[1]
+  if (is.na(taxon)) stop("Falta nombre taxonómico")
+  x$species <- trimws(as.character(x[[taxon]]))
+  x <- x[!is.na(x$decimalLongitude)&!is.na(x$decimalLatitude)&
+           abs(x$decimalLongitude)<=180&abs(x$decimalLatitude)<=90&
+           !is.na(x$species)&nzchar(x$species), ]
+  if ("coordinateUncertaintyInMeters" %in% names(x)) {
+    x <- x[is.na(x$coordinateUncertaintyInMeters) |
+           x$coordinateUncertaintyInMeters <= 1000, ]
+  }
+  if ("occurrenceID" %in% names(x)) x <- x[!duplicated(x$occurrenceID), ]
+  pts <- sf::st_as_sf(x,coords=c("decimalLongitude","decimalLatitude"),crs=4326,remove=FALSE)
+  pts <- sf::st_transform(pts,crs_metrico)
+  limite <- sf::st_transform(limite,crs_metrico)
+  sf::st_filter(pts,limite,.predicate=sf::st_intersects)
+}
+```
+
+# Sorteo reproducible y Shapefile para Earth Engine
+
+**Completa `set.seed()` con un entero de 100 a 999999.** Se ordena primero el
+universo de municipios. El bloque produce `municipios_sorteados.csv` y
+`tres_municipios.shp` con sus archivos asociados. Si cambias la semilla, el
+sorteo y el Shapefile se sustituyen. Sube el nuevo Shapefile a GEE y vuelve
+a exportar los TIFF; **no mezcles coberturas de un sorteo anterior**.
+
+```{r sorteo-y-shapefile}
+# Solo este bloque necesita una decisión del estudiante: su semilla.
+# ¡ESCRIBE UN ENTERO ENTRE 100 Y 999999 EN set.seed()!
+# Ejemplo de sintaxis: set.seed(123456). No copies necesariamente ese valor.
+# Sin argumento, el cuaderno se detiene intencionalmente.
+# Conserva la semilla y publícala en los métodos del manuscrito.
+# IMPORTANTE: SI NO ELIGES UN VALOR PARA ESCRIBIR EN set.seed() no funcionará
+
+catastro <- catalogo_municipios()
+catastro <- catastro[order(catastro$carpeta), , drop = FALSE]
+stopifnot(nrow(catastro) >= 3L)
+set.seed(); seleccion <- catastro[sample(seq_len(nrow(catastro)), 3L, replace = FALSE), , drop = FALSE]
+dir.create('datos/procesados', recursive = TRUE, showWarnings = FALSE)
+utils::write.csv(seleccion, 'datos/procesados/municipios_sorteados.csv', row.names = FALSE)
+print(seleccion[, c('codigo','carpeta')])
+
+# GEE necesita Shapefile con componentes .shp, .shx, .dbf y .prj.
+limites <- lapply(seq_len(nrow(seleccion)), function(i) {
+  x <- sf::st_make_valid(sf::st_read(seleccion$limite[i], quiet = TRUE))
+  x <- sf::st_transform(x, 4326)
+  x <- sf::st_sf(codigo = as.character(seleccion$codigo[i]),
+                 carpeta = as.character(seleccion$carpeta[i]),
+                 geometry = sf::st_union(x))
+  x
+})
+tres <- do.call(rbind, limites)
+destino <- 'datos/procesados/tres_municipios.shp'
+# Borrar el conjunto de archivos del Shapefile previo para que no quede
+# ningún municipio de sorteos anteriores.
+for (ext in c('shp','shx','dbf','prj','cpg','qix')) {
+  anterior <- sub('\\.shp$', paste0('.', ext), destino)
+  if (file.exists(anterior)) unlink(anterior)
+}
+sf::st_write(tres, destino, delete_layer = TRUE, quiet = TRUE)
+```
+
+# Paso manual: Earth Engine y QGIS
+
+Sube los componentes del Shapefile a GEE como *Table Asset*. Completa
+`exportar_worldcover_desde_gee.js` con tu asset, los tres códigos de seis dígitos
+y sus nombres de carpeta; ejecuta las tres exportaciones. Descarga los TIFF a
+`datos/procesados/worldcover_2021_<codigo_nombre>.tif`.
+
+En QGIS abre el ráster municipal enmascarado que genera este cuaderno,
+calcula métricas equivalentes y registra los resultados en
+`qgis/resultados_lecos.csv`. El procedimiento y los criterios de equivalencia
+están descritos exclusivamente en `README.Rmd`.
+
+
+# Métricas del paisaje y ecología numérica de los tres municipios
+
+Se leen los tres municipios **desde el CSV del sorteo**, no desde parámetros.
+Se enmascara WorldCover al municipio (sin buffer), se calculan métricas de
+paisaje y clase y se construyen ventanas de 2 km para asociar coberturas con
+registros de plantas. Los ceros sin observaciones no se interpretan como
+ausencia de especies. La regresión de riqueza es exploratoria. La NMDS se descartó
+por la escasez de taxones compartidos entre ventanas. Se comparan ED y SHDI
+mediante Kruskal–Wallis y se evalúa su autocorrelación espacial con Moran.
+
+
+```{r motor-analitico, echo=FALSE}
+# Paleta y nombres oficiales de ESA WorldCover 2021 (v200).
+pa03_clases_worldcover <- function() {
+  data.frame(
+    codigo = c(10,20,30,40,50,60,70,80,90,95,100),
+    clase = c('Cobertura arbórea','Matorral','Herbazal/pastizal',
+              'Cultivos','Áreas construidas','Suelo desnudo/vegetación escasa',
+              'Nieve y hielo','Agua permanente','Humedal herbáceo',
+              'Manglares','Musgos y líquenes'),
+    color = c('#006400','#FFBB22','#FFFF4C','#F096FF','#FA0000',
+              '#B4B4B4','#F0F0F0','#0064C8','#0096A0','#00CF75','#FAE6A0')
+  )
+}
+
+# Función auxiliar de visualización; no altera el ráster utilizado en las métricas.
+pa03_mapa_worldcover <- function(r, limite, pts, id, max_celdas=350000L,
+                                 directorio='resultados/mapas') {
+  dir.create(directorio, recursive=TRUE, showWarnings=FALSE)
+  clases <- pa03_clases_worldcover()
+  presentes <- sort(unique(terra::freq(r)$value))
+  presentes <- presentes[!is.na(presentes)]
+  clases <- clases[clases$codigo %in% presentes, , drop=FALSE]
+  if (!nrow(clases)) stop('No hay clases WorldCover para representar: ', id)
+
+  # Agregación exclusivamente cartográfica, mediante moda (clases categóricas).
+  factor_reduccion <- max(1L, as.integer(ceiling(sqrt(terra::ncell(r)/max_celdas))))
+  r_mapa <- if (factor_reduccion > 1L) {
+    terra::aggregate(r, fact=factor_reduccion, fun='modal', na.rm=TRUE)
+  } else r
+  df <- terra::as.data.frame(r_mapa, xy=TRUE, na.rm=TRUE)
+  names(df)[3] <- 'codigo'
+  df$clase <- factor(clases$clase[match(df$codigo, clases$codigo)],
+                     levels=clases$clase)
+  df <- df[!is.na(df$clase), , drop=FALSE]
+  pal <- stats::setNames(clases$color, clases$clase)
+
+  g <- ggplot2::ggplot() +
+    ggplot2::geom_raster(data=df, ggplot2::aes(x=x,y=y,fill=clase)) +
+    ggplot2::geom_sf(data=limite, fill=NA, color='black', linewidth=.35,
+                     inherit.aes=FALSE) +
+    ggplot2::scale_fill_manual(values=pal, drop=FALSE, name='ESA WorldCover 2021') +
+    ggplot2::coord_sf(crs=sf::st_crs(limite), datum=NA, expand=FALSE) +
+    ggplot2::labs(title=paste('Cobertura terrestre y registros GBIF —',id),
+                  subtitle=paste('Puntos GBIF:',nrow(pts),
+                                 '| Resolución de visualización agregada:',factor_reduccion,'×'),
+                  x='Este (m, UTM 19N)',y='Norte (m, UTM 19N)') +
+    ggplot2::theme_minimal(base_size=10) +
+    ggplot2::theme(legend.position='right',
+                   legend.text=ggplot2::element_text(size=8),
+                   plot.title=ggplot2::element_text(face='bold'))
+  if (nrow(pts)) {
+    g <- g + ggplot2::geom_sf(data=pts, color='black', fill='white',
+                              shape=21, size=1.4, stroke=.35, alpha=.8,
+                              inherit.aes=FALSE)
+  }
+  ruta <- file.path(directorio,paste0('worldcover_gbif_',id))
+  ggplot2::ggsave(paste0(ruta,'.png'),plot=g,width=12,height=8,dpi=220,
+                  limitsize=FALSE)
+  ggplot2::ggsave(paste0(ruta,'.pdf'),plot=g,width=12,height=8,
+                  limitsize=FALSE)
+  print(g)
+  invisible(g)
+}
+
+# Motor compartido por el cuaderno y el manuscrito. No es un documento normativo.
+pa03_ejecutar <- function(municipios, ventana_m=2000) {
+  req <- c('sf','terra','dplyr','tidyr','ggplot2','landscapemetrics','spdep','knitr')
+  missing <- req[!vapply(req,requireNamespace,logical(1),quietly=TRUE)]
+  if(length(missing)) stop('Instalar paquetes: ',paste(missing,collapse=', '))
+  if(length(municipios)!=3L || anyDuplicated(municipios)) stop('Elegir tres municipios distintos.')
+
+  catalogo <- catalogo_municipios()
+  dir.create('resultados/tablas',recursive=TRUE,showWarnings=FALSE)
+  dir.create('datos/procesados',recursive=TRUE,showWarnings=FALSE)
+  met_todos <- list(); datos_todos <- list(); resumen <- list(); geometria_ventanas <- list()
+  moran_residuos_resultados <- list()
+  for(j in seq_along(municipios)) {
+    id <- municipios[j]
+    fila <- catalogo[catalogo$carpeta==id,,drop=FALSE]
+    if(nrow(fila)!=1) stop('Municipio inexistente: ',id)
+    limite <- sf::st_make_valid(sf::st_read(fila$limite,quiet=TRUE))
+    limite <- sf::st_transform(limite,32619)
+    limite <- sf::st_sf(geometry=sf::st_union(limite))
+    cat('\n\n## Municipio: ',id,'\n\n',sep='')
+    archivo <- file.path('datos/procesados',paste0('worldcover_2021_',id,'.tif'))
+    if (!file.exists(archivo)) stop('Falta GeoTIFF de GEE: ', archivo,
+      '\nExportarlo y colocarlo en datos/procesados/ antes de ejecutar el análisis.')
+    
+    # --------------------------------------------------------------
+    # Lectura, validación y preparación de ESA WorldCover 2021
+    # --------------------------------------------------------------
+    r <- terra::rast(archivo)
+    if (terra::nlyr(r) != 1L) {
+      stop("WorldCover requiere una sola banda Map: ", archivo)
+    }
+    # Códigos oficiales de ESA WorldCover v200
+    clases_esa <- c(10, 20, 30, 40, 50, 60, 70, 80, 90, 95, 100)
+    # El código 0 representa ausencia de datos, no una cobertura.
+    # Se convierte a NA antes de calcular métricas paisajísticas.
+    r[r == 0] <- NA
+    # Comprobar y, si fuera necesario, transformar a UTM 19N.
+    # Para datos categóricos, utilizar siempre vecino más cercano.
+    if (!terra::same.crs(r, "EPSG:32619")) {
+      r <- terra::project(
+        r,
+        "EPSG:32619",
+        method = "near"
+      )
+    }
+    # Recortar y enmascarar al límite municipal.
+    # El buffer de 1 km solo se utiliza para descargar datos en GEE.
+    limite_vect <- terra::vect(limite)
+    r <- terra::crop(
+      r,
+      limite_vect,
+      snap = "out"
+    )
+    r <- terra::mask(
+      r,
+      limite_vect
+    )
+    # Comprobar que existen celdas con datos válidos
+    n_validas <- terra::global(
+      !is.na(r),
+      fun = "sum",
+      na.rm = TRUE
+    )[1, 1]
+    
+    if (is.na(n_validas) || n_validas == 0) {
+      stop("Ráster vacío o sin datos válidos en ", id)
+    }
+    
+    cat(
+      "Celdas válidas dentro del municipio: ",
+      format(n_validas, big.mark = ",", scientific = FALSE),
+      "\n\n",
+      sep = ""
+    )
+    # Verificar las clases presentes después del recorte municipal.
+    frecuencias <- terra::freq(r)
+    presentes <- sort(unique(
+      frecuencias$value[!is.na(frecuencias$value)]
+    ))
+    desconocidas <- setdiff(presentes, clases_esa)
+    if (length(desconocidas) > 0L) {
+      stop(
+        "Clases WorldCover desconocidas en ", id, ": ",
+        paste(desconocidas, collapse = ", ")
+      )
+    }
+    cat(
+      "Clases WorldCover presentes: ",
+      paste(presentes, collapse = ", "),
+      "\n\n",
+      sep = ""
+    )
+    terra::writeRaster(r,file.path('datos/procesados',paste0('worldcover_municipio_',id,'.tif')),overwrite=TRUE,datatype='INT1U')
+    m <- as.data.frame(landscapemetrics::calculate_lsm(r,
+       what=c('lsm_l_shdi','lsm_l_ed','lsm_l_lpi','lsm_c_pland','lsm_c_np','lsm_c_pd'),directions=8))
+    m$municipio <- id; met_todos[[id]] <- m
+    print(knitr::kable(m[,c('level','class','metric','value')],digits=3,caption=paste('Métricas',id)))
+    # Cuadrícula espacial en metros, intersección con polígono municipal
+    cuad <- sf::st_make_grid(limite,cellsize=ventana_m,square=TRUE)
+    v <- sf::st_sf(id_ventana=seq_along(cuad),geometry=cuad)
+    v <- suppressWarnings(sf::st_intersection(v,limite))
+    v <- v[as.numeric(sf::st_area(v)) >= (ventana_m^2*0.5),,drop=FALSE]
+    if(nrow(v)==0) {cat('No hay ventanas elegibles.\n\n'); resumen[[id]] <- data.frame(municipio=id,ventanas=0L,registros=0L,especies=0L,modo='WorldCover 2021 real'); next}
+    pts <- leer_gbif(fila$gbif,limite,crs_metrico=32619)
+    # Mapa municipal: todos los puntos GBIF dentro del límite, antes de
+    # restringirlos a las ventanas elegibles del análisis estadístico.
+    pa03_mapa_worldcover(r, limite, pts, id)
+    if(nrow(pts)) {
+      pts <- sf::st_join(pts,v['id_ventana'],join=sf::st_within,left=FALSE)
+    }
+    registros <- if(nrow(pts)) as.data.frame(sf::st_drop_geometry(pts)) else data.frame(id_ventana=integer(),species=character())
+    conteo <- if(nrow(registros)) dplyr::count(registros,id_ventana,name='n_registros') else data.frame(id_ventana=integer(),n_registros=integer())
+    riqueza <- if(nrow(registros)) dplyr::count(dplyr::distinct(registros,id_ventana,species),id_ventana,name='riqueza') else data.frame(id_ventana=integer(),riqueza=integer())
+    v <- dplyr::left_join(v,conteo,by='id_ventana');v <- dplyr::left_join(v,riqueza,by='id_ventana')
+    v$n_registros[is.na(v$n_registros)] <- 0L;v$riqueza[is.na(v$riqueza)] <- 0L
+    # ED y SHDI por ventana; no usar el rectángulo sin máscara.
+    vv <- lapply(seq_len(nrow(v)),function(i) {
+      rv <- tryCatch(terra::mask(terra::crop(r,terra::vect(v[i,])),terra::vect(v[i,])),error=function(e) NULL)
+      if(is.null(rv) || all(is.na(terra::values(rv)))) return(NULL)
+      mm <- tryCatch(as.data.frame(landscapemetrics::calculate_lsm(rv,what=c('lsm_l_ed','lsm_l_shdi'),directions=8)),error=function(e) NULL)
+      if(is.null(mm)) return(NULL)
+      data.frame(id_ventana=v$id_ventana[i],ed=mm$value[match('ed',mm$metric)],shdi=mm$value[match('shdi',mm$metric)])
+    })
+    mm <- dplyr::bind_rows(vv)
+    if (!nrow(mm)) mm <- data.frame(id_ventana=integer(),ed=numeric(),shdi=numeric())
+    tab <- dplyr::left_join(sf::st_drop_geometry(v),mm,by='id_ventana')
+    tab$municipio <- id; datos_todos[[id]] <- tab
+    geometria_ventanas[[id]] <- v[, 'id_ventana', drop=FALSE]
+    resumen[[id]] <- data.frame(municipio=id,ventanas=nrow(tab),registros=nrow(pts),especies=length(unique(stats::na.omit(registros$species))),modo='WorldCover 2021 real')
+    cat('Ventanas: ',nrow(tab),'; registros asignados: ',nrow(pts),'\n\n',sep='')
+    if(sum(tab$n_registros>0 & is.finite(tab$ed) & is.finite(tab$shdi),na.rm=TRUE)>=8) {
+      dat <- tab[tab$n_registros>0 & is.finite(tab$ed) & is.finite(tab$shdi),]
+      print(ggplot2::ggplot(dat,ggplot2::aes(ed,riqueza,size=n_registros))+ggplot2::geom_point(alpha=.5)+ggplot2::theme_minimal()+ggplot2::labs(title=id,x='ED (m/ha)',y='Riqueza observada'))
+      if(length(unique(dat$riqueza))>2 && nrow(dat)>=12) {
+        fit <- stats::glm(
+          riqueza ~ scale(ed) + scale(shdi) +
+            log1p(n_registros),
+          data = dat,
+          family = stats::poisson()
+        )
+        if(!is.null(fit)) {
+          cat("\nModelo Poisson exploratorio con log1p(n_registros) como predictor.\n\n")
+          cat(
+            "ATENCIÓN: la riqueza y el número de registros proceden de GBIF. ",
+            "Este predictor aproxima el esfuerzo de observación, ",
+            "pero no elimina los sesgos de muestreo ni la dependencia espacial.\n\n",
+            sep = ""
+          )
+          print(knitr::kable(as.data.frame(coef(summary(fit))),digits=3))
+          cat('\nDispersión Pearson: ',if (fit$df.residual > 0) round(sum(stats::residuals(fit,type='pearson')^2)/fit$df.residual,2) else NA_real_,'\n\n')
+          co <- coef(fit); idx <- intersect(c('scale(ed)','scale(shdi)'),names(co))
+          cat('Cambios porcentuales estimados por +1 desviación estándar:\n')
+          print(round(100*(exp(co[idx])-1),2))
+          
+          # Moran global sobre los residuos de Pearson del GLM.
+          # Solo se consideran las ventanas utilizadas en el ajuste.
+          residuos <- stats::residuals(fit, type = "pearson")
+          geo_res <- geometria_ventanas[[id]]
+          geo_res <- dplyr::left_join(
+            geo_res,
+            data.frame(
+              id_ventana = dat$id_ventana,
+              residuo = as.numeric(residuos)
+            ),
+            by = "id_ventana"
+          )
+          geo_res <- geo_res[
+            is.finite(geo_res$residuo),
+            ,
+            drop = FALSE
+          ]
+          if (nrow(geo_res) >= 8L &&
+              stats::sd(geo_res$residuo) > 0) {
+            nb_res <- spdep::poly2nb(geo_res, queen = TRUE)
+            # Mantener ventanas con al menos un vecino.
+            # Se permite que otras ventanas queden aisladas.
+            n_islas <- sum(spdep::card(nb_res) == 0L)
+            if (sum(spdep::card(nb_res) > 0L) >= 8L) {
+              lw_res <- spdep::nb2listw(
+                nb_res,
+                style = "W",
+                zero.policy = TRUE
+              )
+              set.seed(202603)
+              moran_res <- spdep::moran.mc(
+                geo_res$residuo,
+                lw_res,
+                nsim = 999,
+                alternative = "two.sided",
+                zero.policy = TRUE,
+                adjust.n = TRUE
+              )
+              moran_residuos_resultados[[id]] <- data.frame(
+                municipio = id,
+                n = nrow(geo_res),
+                I = unname(moran_res$statistic),
+                p_permutacion = moran_res$p.value,
+                islas = n_islas,
+                tipo_residuo = "Pearson",
+                vecindad = "reina",
+                permutaciones = 999L
+              )
+            }
+          }
+        }
+      }
+    } else cat('No hay suficientes ventanas registradas para ajustar un modelo.\n\n')
+    # Se conservan registros y métricas; no se calcula NMDS por la escasa
+    # coincidencia florística entre ventanas.
+  }
+  met <- dplyr::bind_rows(met_todos); dat <- dplyr::bind_rows(datos_todos)
+  utils::write.csv(met,'resultados/tablas/metricas_r_tres_municipios.csv',row.names=FALSE)
+  utils::write.csv(dat,'resultados/tablas/ventanas_tres_municipios.csv',row.names=FALSE)
+  # Comparación descriptiva por ventanas (no asumir independencia espacial).
+  if (nrow(dat)) {
+    vars <- intersect(c('ed','shdi','riqueza','n_registros'),names(dat))
+    resumen_ventanas <- do.call(rbind,lapply(split(dat,dat$municipio),function(z) {
+      do.call(rbind,lapply(vars,function(variable) {
+        x <- z[[variable]]; x <- x[is.finite(x)]
+        data.frame(municipio=z$municipio[1],metrica=variable,n=length(x),
+                   media=if(length(x)) mean(x) else NA_real_,
+                   mediana=if(length(x)) stats::median(x) else NA_real_,
+                   sd=if(length(x)>1) stats::sd(x) else NA_real_,
+                   q25=if(length(x)) unname(stats::quantile(x,.25)) else NA_real_,
+                   q75=if(length(x)) unname(stats::quantile(x,.75)) else NA_real_)
+      }))
+    }))
+    utils::write.csv(resumen_ventanas,'resultados/tablas/resumen_metricas_ventanas.csv',row.names=FALSE)
+    cat('\n\n## Comparación descriptiva entre municipios (ventanas)\n\n')
+    print(knitr::kable(resumen_ventanas,digits=3))
+    if(all(c('ed','shdi','municipio') %in% names(dat))) {
+      for (variable in c('ed','shdi')) {
+        g <- ggplot2::ggplot(dat,ggplot2::aes(x=municipio,y=.data[[variable]])) +
+          ggplot2::geom_boxplot(outlier.alpha=.45) +
+          ggplot2::geom_jitter(width=.12,alpha=.3,size=1) +
+          ggplot2::theme_minimal() +
+          ggplot2::labs(x='Municipio',y=toupper(variable),
+                        title=paste('Distribución de',toupper(variable),'por ventanas'))
+        print(g)
+      }
+    }
+    cat('Nota: comparación descriptiva; las ventanas pueden presentar autocorrelación espacial.\n\n')
+  }
+  # Inferencia exploratoria: KW no corrige dependencia espacial.
+  # Las comparaciones posteriores usan Wilcoxon por pares con ajuste Holm.
+  kw_resultados <- list(); pares_resultados <- list(); moran_resultados <- list()
+  for (variable in c('ed','shdi')) {
+    z <- dat[is.finite(dat[[variable]]) & !is.na(dat$municipio),
+             c('municipio',variable),drop=FALSE]
+    nombres <- unique(z$municipio)
+    if (length(nombres) < 2L || any(table(z$municipio) < 2L)) {
+      cat('KW omitido para ',variable,': grupos insuficientes.\n',sep='')
+      next
+    }
+    kw <- stats::kruskal.test(stats::reformulate('municipio',response=variable),data=z)
+    kw_resultados[[variable]] <- data.frame(
+      metrica=variable,estadistico_H=unname(kw$statistic),
+      gl=unname(kw$parameter),p_valor=kw$p.value,
+      n=nrow(z))
+    pw <- stats::pairwise.wilcox.test(z[[variable]],z$municipio,
+                                      p.adjust.method='holm',exact=FALSE)
+    mat <- pw$p.value
+    if (length(mat)) {
+      inds <- which(!is.na(mat),arr.ind=TRUE)
+      if(nrow(inds)) pares_resultados[[variable]] <- data.frame(
+        metrica=variable,municipio_1=rownames(mat)[inds[,1]],
+        municipio_2=colnames(mat)[inds[,2]],p_ajustado=mat[inds])
+    }
+  }
+  cat('\n\n## Kruskal–Wallis entre municipios (exploratorio)\n\n')
+  kw_tab <- dplyr::bind_rows(kw_resultados)
+  pares_tab <- dplyr::bind_rows(pares_resultados)
+  if(nrow(kw_tab)) {
+    print(knitr::kable(kw_tab,digits=4))
+    utils::write.csv(kw_tab,'resultados/tablas/kruskal_wallis_ventanas.csv',row.names=FALSE)
+  }
+  if(nrow(pares_tab)) {
+    cat('\nComparaciones por pares: Wilcoxon, ajuste Holm (no Dunn).\n\n')
+    print(knitr::kable(pares_tab,digits=4))
+    utils::write.csv(pares_tab,'resultados/tablas/comparaciones_pares_holm.csv',row.names=FALSE)
+  }
+  cat('Los p-valores de KW/Wilcoxon presuponen independencia; evaluar Moran antes de interpretarlos.\n\n')
+
+  # Moran global por municipio y variable, sobre ventanas con valores válidos.
+  # Vecindad de contigüidad reina (incluye contactos por vértice).
+  # Se construye con polígonos originales, no con filas de la tabla sin geometría.
+  for (id in names(geometria_ventanas)) {
+    geo <- geometria_ventanas[[id]]
+    valores <- datos_todos[[id]]
+    geo <- dplyr::left_join(geo,valores[,c('id_ventana','ed','shdi')],by='id_ventana')
+    for (variable in c('ed','shdi')) {
+      g <- geo[is.finite(geo[[variable]]),,drop=FALSE]
+      if (nrow(g)<8L || stats::sd(g[[variable]])==0) {
+        cat('Moran omitido: ',id,' / ',variable,' (n insuficiente o varianza nula).\n',sep='')
+        next
+      }
+      nb <- spdep::poly2nb(g,queen=TRUE)
+      # Excluir islas y recalcular vecindad; evitar un Moran con pesos sin vecinos.
+      vecinos <- spdep::card(nb)>0
+      if(sum(vecinos)<8L) {
+        cat('Moran omitido: ',id,' / ',variable,' (menos de 8 ventanas conectadas).\n',sep='')
+        next
+      }
+      if(!all(vecinos)) {
+        g <- g[vecinos,,drop=FALSE]
+        nb <- spdep::poly2nb(g,queen=TRUE)
+      }
+      if(any(spdep::card(nb)==0L)) {
+        cat('Moran omitido: ',id,' / ',variable,' (islas persistentes).\n',sep='')
+        next
+      }
+      lw <- spdep::nb2listw(nb,style='W',zero.policy=TRUE)
+      # Semilla fija exclusivamente para reproducir permutaciones, no el sorteo.
+      set.seed(202603)
+      prueba <- spdep::moran.mc(g[[variable]],lw,nsim=999,
+                                alternative='two.sided',zero.policy=TRUE)
+      moran_resultados[[paste(id,variable,sep='_')]] <- data.frame(
+        municipio=id,metrica=variable,n=nrow(g),
+        I=unname(prueba$statistic),p_permutacion=prueba$p.value,
+        islas_excluidas=sum(!vecinos),vecindad='reina',permutaciones=999L)
+    }
+  }
+  moran_tab <- dplyr::bind_rows(moran_resultados)
+  cat('\n\n## Moran global por municipio (autocorrelación espacial)\n\n')
+  if(nrow(moran_tab)) {
+    print(knitr::kable(moran_tab,digits=4))
+    utils::write.csv(moran_tab,'resultados/tablas/moran_ventanas.csv',row.names=FALSE)
+  } else cat('No fue posible calcular Moran con las ventanas disponibles.\n')
+  cat('Moran I positivo sugiere agrupamiento de valores similares; negativo, dispersión.\n')
+  cat('Una prueba no significativa no demuestra independencia. Los contrastes KW son exploratorios.\n\n')
+  
+  # --------------------------------------------------------------
+  # Diagnóstico espacial de residuos del GLM Poisson
+  # --------------------------------------------------------------
+  moran_residuos_tab <- dplyr::bind_rows(
+    moran_residuos_resultados
+  )
+  cat(
+    "\n\n## Moran global sobre residuos del GLM Poisson\n\n"
+  )
+  if (nrow(moran_residuos_tab)) {
+    print(knitr::kable(
+      moran_residuos_tab,
+      digits = 4,
+      caption = "Autocorrelación espacial de residuos de Pearson"
+    ))
+    utils::write.csv(
+      moran_residuos_tab,
+      "resultados/tablas/moran_residuos_glm.csv",
+      row.names = FALSE
+    )
+  } else {
+    cat(
+      "No se pudo evaluar Moran sobre los residuos.\n\n"
+    )
+  }
+  cat(
+    "\nUn Moran significativo sugiere estructura espacial ",
+    "residual no explicada por el modelo. ",
+    "Un resultado no significativo no garantiza independencia.\n\n",
+    sep = ""
+  )
+  
+  utils::write.csv(dplyr::bind_rows(resumen),'resultados/tablas/resumen_tres_municipios.csv',row.names=FALSE)
+  cat('\n\n## Comparación con QGIS\n\n')
+  archivo <- 'qgis/resultados_lecos.csv'
+  if(file.exists(archivo) && length(readLines(archivo, warn=FALSE)) > 1L) {
+    q <- utils::read.csv(archivo,stringsAsFactors=FALSE)
+    requeridas <- c('municipio','nivel','clase','metrica','valor_qgis')
+    if(!all(requeridas %in% names(q))) stop('Columnas faltantes en CSV de QGIS')
+    rtab <- data.frame(municipio=met$municipio,nivel=ifelse(met$level=='class','clase','paisaje'),clase=ifelse(is.na(met$class),'',as.character(met$class)),metrica=met$metric,valor_r=met$value)
+    q$clase[is.na(q$clase)] <- '';q$clase <- as.character(q$clase)
+    compar <- dplyr::inner_join(rtab,q,by=c('municipio','nivel','clase','metrica'))
+    compar$diferencia <- compar$valor_r-as.numeric(compar$valor_qgis)
+    compar$dif_pct <- ifelse(compar$valor_r==0,NA_real_,100*abs(compar$diferencia)/abs(compar$valor_r))
+    print(knitr::kable(compar,digits=3))
+    utils::write.csv(compar,'resultados/tablas/comparacion_r_qgis.csv',row.names=FALSE)
+  } else cat('Pendiente: exportar métricas reales homologadas desde QGIS. No se fabrican comparaciones.\n\n')
+  invisible(list(metricas=met,ventanas=dat,resumen=dplyr::bind_rows(resumen),
+                 kruskal=kw_tab,comparaciones_pares=pares_tab,moran=moran_tab,
+                 moran_residuos = moran_residuos_tab))
+}
+```
+
+```{r ejecutar-analisis, echo=FALSE, results='asis', message=FALSE, warning=FALSE, fig.width=11, fig.height=6, fig.align='center', out.width='100%'}
+seleccion_lectura <- utils::read.csv(
+  'datos/procesados/municipios_sorteados.csv',
+  colClasses = 'character'
+)
+
+stopifnot(
+  nrow(seleccion_lectura) == 3L,
+  !anyDuplicated(seleccion_lectura$carpeta)
+)
+
+resultado_pa03 <- pa03_ejecutar(
+  municipios = seleccion_lectura$carpeta,
+  ventana_m = 2000
+)
+```
+
+## Categorías oficiales de ESA WorldCover 2021
+
+La banda **`Map`** de `ESA/WorldCover/v200` codifica las siguientes clases. Los valores son **códigos categóricos**, no porcentajes ni valores continuos. Los colores corresponden a la paleta publicada para WorldCover.
+
+**¿Qué clases se utilizan para las métricas?** Las métricas de **paisaje** (ED, LPI, SHDI) consideran **todas las clases válidas presentes** en el municipio o ventana. Las métricas de **clase** (PLAND, NP, PD) se calculan **por separado para cada clase presente**; para interpretar cobertura arbórea, se examina específicamente la **clase 10**, sin confundirla con el conjunto de vegetación natural. La clase **95 (manglares)** es distinta de la 10. Si se propone una categoría compuesta de hábitat, habrá que justificarla y reclasificar explícitamente el ráster, conservando también el análisis original. No se deben interpretar los códigos 10, 20, etc. como magnitudes numéricas.
+
+```{r, results='asis'}
+if (!requireNamespace('kableExtra', quietly=TRUE)) {
+  stop('Instalar kableExtra: install.packages("kableExtra")')
+}
+clases <- pa03_clases_worldcover()
+clases$Muestra <- vapply(clases$color, function(color) {
+  kableExtra::cell_spec('      ', format=if (knitr::is_latex_output()) 'latex' else 'html',
+                         background=color, color=color)
+}, character(1))
+tabla <- clases[,c('codigo','clase','Muestra','color')]
+names(tabla) <- c('Código','Clase','Color','Hexadecimal')
+print(kableExtra::kbl(tabla, escape=FALSE, booktabs=TRUE,
+                      caption='Categorías ESA WorldCover 2021') |>
+        kableExtra::kable_styling(latex_options='hold_position'))
+```
+
+
+
+# Comparación entre municipios, autocorrelación e inferencia
+
+El bloque `ejecutar-analisis` calcula Kruskal–Wallis para ED y SHDI
+entre las ventanas de los tres municipios, seguido de Wilcoxon por pares
+con ajuste de Holm. Estos contrastes **no corrigen autocorrelación espacial**:
+son exploratorios, y sus valores p no deben presentarse como evidencia
+confirmatoria de diferencias entre municipios independientes.
+
+También calcula Moran global por municipio y métrica con contigüidad
+reina y 999 permutaciones, excluyendo ventanas aisladas cuando proceda.
+Un Moran positivo sugiere semejanza entre ventanas vecinas. Si se detecta
+autocorrelación, hay que reconocer que las pruebas convencionales pueden
+sobreestimar la información independiente. Las ventanas no son réplicas
+independientes de municipios; los resultados no se extrapolan a toda RD.
+
+Las tablas se guardan en `resultados/tablas/kruskal_wallis_ventanas.csv`,
+`comparaciones_pares_holm.csv` y `moran_ventanas.csv`.
+
+# Comparación R–QGIS e inferencia
+
+El bloque anterior importa `qgis/resultados_lecos.csv` **solo si existe**.
+Las diferencias de algoritmos no requieren una prueba de significación: se
+investigan equivalencias, sesgo sistemático, unidades y reglas de borde.
+Para contrastar asociaciones ecológicas entre municipios, evita tratar tres
+promedios municipales como una muestra inferencial suficiente; los modelos
+por ventana deben considerar autocorrelación y esfuerzo de muestreo.
+
+# Productos y reproducibilidad
+
+Las tablas se escriben en `resultados/tablas/`. La información de sesión se
+imprime en el manuscrito, no se mantienen scripts R externos.

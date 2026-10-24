@@ -1,0 +1,69 @@
+---
+title: "Ecología del paisaje y biodiversidad vegetal en tres municipios dominicanos"
+author: "Nombre y apellido"
+date: "`r format(Sys.Date(), '%Y-%m-%d')`"
+lang: es
+bibliography: bibliografia.bib
+output:
+  bookdown::html_document2:
+    toc: true
+    number_sections: true
+    fig_caption: true
+  bookdown::pdf_document2:
+    latex_engine: xelatex
+    number_sections: true
+    fig_caption: true
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo=FALSE, warning=FALSE, message=FALSE,
+                      fig.width=7, fig.height=5)
+```
+
+# Resumen
+
+Redactar resumen científico con pregunta, método, resultados cuantitativos y conclusión.
+
+# Introducción
+
+Plantear pregunta e hipótesis con **citas bibliográficas** [@forman_godron_1986; @fahrig_2003].
+
+# Materiales y métodos
+
+Describir selección de municipios, semilla, GEE, GBIF, ventanas,
+metodología R–QGIS y pruebas inferenciales. Citar los métodos y fuentes.
+
+# Resultados
+
+Usar **pies de figuras y tablas** y **referencias cruzadas**
+(por ejemplo, `\@ref(fig:etiqueta)` y `\@ref(tab:etiqueta)`).
+Los resultados proceden del cuaderno hijo, sin copiar código al manuscrito.
+
+```{r cuaderno-hijo, results='asis', echo=FALSE}
+cat(knitr::knit_child('analisis.Rmd',
+                      envir=environment(), quiet=TRUE), sep='\n')
+```
+
+# Discusión
+
+Interpretar resultados, incertidumbre, sesgo de registros y limitaciones.
+
+# Conclusiones
+
+Conclusiones basadas en resultados de los tres municipios.
+
+# Auditoría de IA
+
+Documentar uso, verificación y corrección de errores, o declarar no uso.
+
+# Reproducibilidad
+
+**Código R reproducible:** `analisis.Rmd` (único cuaderno de análisis).
+**Código JavaScript GEE:** `exportar_worldcover_desde_gee.js`.
+Conservar GeoTIFF originales, archivos de selección y resultados QGIS.
+
+```{r informacion-sesion, echo=FALSE}
+print(sessionInfo())
+```
+
+# Referencias {-}

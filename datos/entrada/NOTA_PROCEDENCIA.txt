@@ -1,0 +1,1 @@
+Los CSV GBIF y límites GPKG provienen del repositorio municipal suministrado por el docente. Revisar su procedencia y condiciones de reutilización; los campos hex_id heredados no deben utilizarse en PA03. El catálogo se generó a partir de las carpetas entregadas.
