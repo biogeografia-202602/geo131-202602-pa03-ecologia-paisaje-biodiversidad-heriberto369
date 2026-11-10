@@ -1,0 +1,4 @@
+"carpeta","codigo","gbif","limite"
+"080802_miches","080802","datos/entrada/datos_por_municipio/080802_miches/gbif_flora_miches.csv","datos/entrada/datos_por_municipio/080802_miches/municipio_miches.gpkg"
+"040502_loma-de-cabrera","040502","datos/entrada/datos_por_municipio/040502_loma-de-cabrera/gbif_flora_loma-de-cabrera.csv","datos/entrada/datos_por_municipio/040502_loma-de-cabrera/municipio_loma-de-cabrera.gpkg"
+"072203_el-cercado","072203","datos/entrada/datos_por_municipio/072203_el-cercado/gbif_flora_el-cercado.csv","datos/entrada/datos_por_municipio/072203_el-cercado/municipio_el-cercado.gpkg"

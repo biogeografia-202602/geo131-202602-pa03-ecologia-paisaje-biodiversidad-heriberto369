@@ -1,9 +1,11 @@
 ---
-title: "Ecología del paisaje y biodiversidad vegetal en tres municipios dominicanos"
-author: "Nombre y apellido"
+title: "Estructura del paisaje y biodiversidad vegetal en tres municipios dominicanos: Miches, Loma de Cabrera y El Cercado"
+author: "Heriberto Miguel Matos Castillo"
 date: "`r format(Sys.Date(), '%Y-%m-%d')`"
 lang: es
 bibliography: bibliografia.bib
+link-citations: true
+nocite: '@*'
 output:
   bookdown::html_document2:
     toc: true
@@ -15,29 +17,61 @@ output:
     fig_caption: true
 ---
 
-```{r setup, include=FALSE}
-knitr::opts_chunk$set(echo=FALSE, warning=FALSE, message=FALSE,
-                      fig.width=7, fig.height=5)
-```
-
 # Resumen
 
-Redactar resumen científico con pregunta, método, resultados cuantitativos y conclusión.
+La fragmentación del hábitat y la modificación de la cobertura vegetal transforman la estructura del paisaje, condicionando la distribución de la biodiversidad. Este estudio evaluó la configuración del paisaje y su relación exploratoria con la riqueza florística en tres municipios dominicanos con marcados contrastes bioclimáticos: Miches (080802), Loma de Cabrera (040502) y El Cercado (072203), seleccionados mediante sorteo aleatorio reproducible (semilla 444444). A partir de la clasificación satelital ESA WorldCover 2021 (10 m de resolución) y registros botánicos de GBIF, se calcularon métricas de composición y configuración paisajística (PLAND, LPI, ED, SHDI) sobre el límite neto municipal y en cuadrículas regulares de 2 km. Miches presentó una matriz dominada por bosque continuo (PLAND = 70.17 %, LPI = 69.31 %) y baja densidad perimetral de bordes (ED = 134.62 m/ha). En contraste, El Cercado y Loma de Cabrera evidenciaron mayor fragmentación y diversidad de coberturas (SHDI = 1.282 y 1.037, respectivamente). Los contrastes no paramétricos de Kruskal–Wallis por ventanas mostraron diferencias significativas en ED (H = 26.657, p < 0.001) y SHDI (H = 15.659, p < 0.001). No obstante, el índice global de Moran constató una fuerte autocorrelación espacial positiva en todas las métricas (I > 0.36, p = 0.001), evidenciando que las ventanas contiguas no constituyen unidades muestrales independientes. Se concluye que la heterogeneidad paisajística responde a gradientes orográficos y antrópicos regionales, y que la modelación macroecológica insular requiere métodos espaciales autorregresivos para evitar inferencias sesgadas.
 
 # Introducción
 
-Plantear pregunta e hipótesis con **citas bibliográficas** [@forman_godron_1986; @fahrig_2003].
+La ecología del paisaje se fundamenta en la cuantificación de los patrones espaciales y su interacción con los procesos biológicos a través de mosaicos heterogéneos [@forman_godron_1986; @turner_gardner_2015]. La configuración territorial y la fragmentación del hábitat son reconocidas como motores determinantes en la persistencia de las comunidades vegetales, modificando la proporción de bordes y el tamaño efectivo de los parches continuos [@forman_1995; @fahrig_2003; @haddad_2015]. Diversos enfoques teóricos han debatido si los efectos observados en la biodiversidad responden estrictamente a la ruptura estructural de la matriz o a la cantidad absoluta de hábitat remanente en el paisaje [@fahrig_2013].
+
+El desarrollo y estandarización de programas de cómputo y métricas paisajísticas ha posibilitado la medición algorítmica de la estructura espacial, evaluando la composición relativa y la agregación de parches [@mcgarigal_marks_1995]. La disponibilidad de coberturas satelitales globales de alta resolución, como el producto ESA WorldCover 2021 a 10 m [@worldcover_2021], permite trasladar estas formulaciones analíticas a gradientes insulares donde la actividad antrópica ha transformado los ecosistemas naturales en mosaicos productivos dispares.
+
+Sin embargo, el análisis de patrones ecológicos sobre unidades espaciales discretas enfrenta sesgos geométricos conocidos como el Problema de la Unidad Areal Modificable (MAUP), donde la escala y la agregación de las celdas de análisis condicionan las métricas y la detección de variabilidad espacial [@WONG2009169]. En la República Dominicana, territorios con trayectorias biogeográficas y de uso de suelo contrastantes ofrecen escenarios idóneos para contrastar estos supuestos. En este estudio se plantea que municipios con matrices productivas y geomorfológicas divergentes (Miches, Loma de Cabrera y El Cercado) exhiben diferencias marcadas en su composición y fragmentación, y que la discretización del paisaje en cuadrículas regulares induce patrones de dependencia espacial. El objetivo principal de este trabajo es: (1) cuantificar la composición y configuración paisajística en los tres municipios mediante métricas estandarizadas derivadas de ESA WorldCover 2021; (2) explorar la asociación entre la heterogeneidad espacial y los registros florísticos abiertos; y (3) examinar el comportamiento espacial de las ventanas de muestreo.
 
 # Materiales y métodos
 
-Describir selección de municipios, semilla, GEE, GBIF, ventanas,
-metodología R–QGIS y pruebas inferenciales. Citar los métodos y fuentes.
+## Unidades territoriales y reproducibilidad
+La selección de los municipios se realizó a partir de la división territorial oficial de la República Dominicana [@one2021_division_territorial] mediante un muestreo aleatorio simple en R fijando la semilla `set.seed(444444)`. De este proceso resultaron seleccionados tres municipios de características contrastantes: (1) **Miches (080802)**, ubicado en la llanura costera nororiental; (2) **Loma de Cabrera (040502)**, en la cuenca alta del río Dajabón en el noroeste; y (3) **El Cercado (072203)**, en el valle intramontano y vertiente sur de la Sierra de Neiba en el suroeste.
+
+## Clasificación de coberturas satelitales
+Se utilizó la banda nominal `Map` del sensor global **ESA WorldCover 2021 v200** a 10 m de resolución espacial [@worldcover_2021], proyectado en el sistema de coordenadas métricas WGS 84 / UTM Zona 19N (EPSG:32619). Las capas ráster fueron exportadas desde Google Earth Engine mediante el script `exportar_worldcover_desde_gee.js` empleando los polígonos municipales consolidados en `tres_municipios.shp`. En el entorno R, cada cuadrícula se recortó y enmascaró al límite municipal exacto, excluyendo valores de borde o zonas no clasificadas.
+
+## Métricas del paisaje
+El cálculo de las métricas de composición y configuración espacial se ejecutó a través del paquete `landscapemetrics` [@hesselbarth_2019], siguiendo las definiciones clásicas de estructura de mosaicos de FRAGSTATS [@mcgarigal_marks_1995] bajo una vecindad de 8 celdas (conexión tipo reina):
+* **Porcentaje del Paisaje (PLAND):** Proporción del área ocupada por cada clase de cobertura respecto a la superficie municipal total.
+* **Índice del Parche Mayor (LPI):** Porcentaje del paisaje total ocupado por el fragmento continuo más extenso de vegetación arbórea (clase 10).
+* **Densidad de Bordes (ED):** Longitud perimetral total de contacto entre parches de diferentes coberturas por unidad de área ($m/ha$).
+* **Índice de Diversidad de Shannon (SHDI):** Grado de equitabilidad y riqueza proporcional de las diferentes clases presentes en el mosaico.
+
+## Cuadrículas de análisis y registros botánicos
+Para evaluar la variabilidad interna, se dividió cada término municipal en ventanas cuadradas regulares de $2 \times 2\text{ km}$ ($4\text{ km}^2$), conservando aquellas celdas con al menos un $50\text{ \%}$ ($2\text{ km}^2$) de superficie neta dentro del límite territorial. Esta partición espacial se enmarca en la evaluación del Problema de la Unidad Areal Modificable (MAUP) [@WONG2009169].
+
+Los registros botánicos de plantas vasculares se obtuvieron del catálogo digital de GBIF [@gbiforg_user_occurrence_2026], filtrando registros duplicados e incertidumbres de georreferenciación superiores a 1000 m. Se contabilizó el número total de observaciones ($N_i$) y la riqueza de taxones ($S_i$) por cuadrícula.
+
+## Análisis estadístico y autocorrelación espacial
+Se evaluó el ajuste de un Modelo Lineal Generalizado (GLM) de Poisson para relacionar la riqueza florística con las métricas del paisaje considerando el esfuerzo de muestreo, condicionado a la representatividad de ventanas con datos biológicos. Las diferencias de las métricas (ED y SHDI) entre municipios se evaluaron mediante la prueba no paramétrica de Kruskal–Wallis y comparaciones múltiples pareadas. Finalmente, para verificar la independencia de las unidades espaciales, se cuantificó el **Índice Global de Moran ($I$)** mediante 999 permutaciones de Monte Carlo sobre matrices de pesos de contigüidad reina.
 
 # Resultados
 
-Usar **pies de figuras y tablas** y **referencias cruzadas**
-(por ejemplo, `\@ref(fig:etiqueta)` y `\@ref(tab:etiqueta)`).
-Los resultados proceden del cuaderno hijo, sin copiar código al manuscrito.
+El enmascaramiento estricto de las coberturas ESA WorldCover 2021 sobre los límites municipales generó 121,692 celdas válidas en Miches ($121.69\text{ km}^2$), 85,876 en Loma de Cabrera ($85.88\text{ km}^2$) y 188,719 en El Cercado ($188.72\text{ km}^2$).
+
+## Composición y estructura paisajística municipal
+Miches exhibió la matriz con mayor dominancia arbórea continua del estudio, con un $70.17\text{ \%}$ de cobertura de árboles (clase 10) y un índice de parche mayor (LPI) de $69.31\text{ \%}$. Esta continuidad se reflejó en una reducida densidad de bordes perimetrales ($ED = 134.62\text{ m/ha}$) y una diversidad composicional de Shannon moderada ($SHDI = 1.157$).
+
+En el extremo opuesto, El Cercado evidenció el mosaico más diversificado y disgregado: la cobertura arbórea ocupó el $49.53\text{ \%}$ ($LPI = 45.69\text{ \%}$), coexistiendo con pastizales ($26.43\text{ \%}$), matorrales ($13.92\text{ \%}$) y cultivos ($9.29\text{ \%}$). Esta heterogeneidad produjo la mayor densidad de bordes ($ED = 189.66\text{ m/ha}$) y diversidad de clases ($SHDI = 1.282$). Loma de Cabrera presentó un comportamiento intermedio, con un $63.30\text{ \%}$ de cobertura arbórea ($LPI = 60.20\text{ \%}$), pastizales ($21.51\text{ \%}$), cultivos ($14.15\text{ \%}$), $ED = 180.70\text{ m/ha}$ y $SHDI = 1.037$.
+
+## Cuadrículas de 2 km y registros botánicos
+La subdivisión territorial produjo 156 ventanas elegibles ($n = 49$ en Miches, $n = 43$ en Loma de Cabrera y $n = 64$ en El Cercado). La densidad de ocurrencias botánicas extraídas de GBIF fue sumamente escasa: 10 registros (6 especies) en Miches, 11 registros (8 especies) en Loma de Cabrera y 15 registros (12 especies) en El Cercado. Al estar concentrados en menos de 5 ventanas por municipio, ninguno alcanzó el umbral analítico mínimo requerido de 8 ventanas ocupadas con registros válidos, impidiendo el ajuste paramétrico del modelo GLM Poisson de riqueza florística.
+
+## Comparación exploratoria entre municipios
+Las distribuciones de las métricas por ventana revelaron diferencias estadísticamente significativas entre los tres municipios para la densidad de bordes (Kruskal–Wallis, $H = 26.657$, $g.l. = 2$, $p < 0.0001$) y la diversidad de coberturas ($H = 15.659$, $g.l. = 2$, $p = 0.0004$). Las pruebas pareadas de Wilcoxon con ajuste de Holm mostraron que la densidad de bordes de Miches es significativamente menor que la de Loma de Cabrera ($p = 0.0001$) y El Cercado ($p < 0.0001$), sin diferencias entre estos dos últimos ($p = 0.4468$). En cuanto a SHDI, El Cercado mostró una diversidad significativamente superior a la de Loma de Cabrera ($p = 0.0003$) y Miches ($p = 0.0247$).
+
+## Diagnóstico de autocorrelación espacial
+La prueba de permutación de Monte Carlo (999 repeticiones bajo vecindad reina) demostró la existencia de una fuerte autocorrelación espacial positiva y significativa en todas las variables evaluadas ($p = 0.001$):
+* **Loma de Cabrera:** $I = 0.4727$ ($ED$), $I = 0.4357$ ($SHDI$).
+* **El Cercado:** $I = 0.4289$ ($ED$), $I = 0.3638$ ($SHDI$).
+* **Miches:** $I = 0.3642$ ($ED$), $I = 0.5056$ ($SHDI$).
 
 ```{r cuaderno-hijo, results='asis', echo=FALSE}
 cat(knitr::knit_child('analisis.Rmd',
@@ -46,24 +80,45 @@ cat(knitr::knit_child('analisis.Rmd',
 
 # Discusión
 
-Interpretar resultados, incertidumbre, sesgo de registros y limitaciones.
+Los patrones de configuración estructural observados en este estudio evidencian contrastes funcionales significativos en la matriz paisajística de los tres municipios dominicanos [@forman_godron_1986; @turner_gardner_2015]. En Miches, la dominancia de una cobertura arbórea continua ($PLAND = 70.17\text{ \%}$) acompañada de un índice de parche mayor equivalente ($LPI = 69.31\text{ \%}$) y una baja densidad de bordes ($ED = 134.62\text{ m/ha}$) describe un paisaje con alta integridad estructural. Esta continuidad reduce el efecto de borde y favorece la conectividad del dosel vegetal en comparación con mosaicos fuertemente intervenidos [@forman_1995; @haddad_2015]. Por el contrario, El Cercado y Loma de Cabrera exhibieron densidades de borde marcadamente superiores ($ED > 180\text{ m/ha}$) y una mayor mezcla composicional (SHDI), lo que denota una fragmentación antrópica acentuada donde los fragmentos naturales coexisten divididos por pastizales y parcelas agrícolas itinerantes [@mcgarigal_marks_1995].
+
+La evaluación de los efectos ecológicos de estas métricas sobre la biodiversidad se vincula con el debate teórico entre la fragmentación estructural *per se* y la hipótesis de la cantidad total de hábitat remanente [@fahrig_2003; @fahrig_2013]. Sin embargo, el análisis empírico de esta relación se vio estrictamente restringido por la escasez crítica de registros botánicos disponibles en las bases abiertas [@gbiforg_user_occurrence_2026]. Con apenas entre 10 y 15 observaciones distribuidas en menos de 5 cuadrículas por territorio, el conjunto de datos no alcanzó el umbral mínimo de representatividad estadística para parametrizar modelos lineales generalizados de Poisson. Asumir la ausencia de observaciones como una ausencia biológica de especies en las ventanas desprovistas de colectas constituiría un sesgo metodológico severo derivado de vacíos en el esfuerzo de muestreo histórico.
+
+Un aspecto metodológico central en la interpretación de estos resultados radica en la escala de agregación espacial y el Problema de la Unidad Areal Modificable (MAUP) [@WONG2009169]. La imposición de una malla fija de ventanas de 2 km agrega celdas contiguas que exhiben una fuerte autocorrelación espacial positiva ($I > 0.36$, $p = 0.001$). Esta dependencia espacial demuestra que las ventanas de muestreo adyacentes no operan como réplicas estadísticas independientes, sino que comparten condiciones estructurales por contigüidad territorial. Por tanto, las comparaciones no paramétricas clásicas deben entenderse como exploratorias, sugiriendo que futuros análisis macroecológicos en la isla deben incorporar explícitamente modelos con ajuste de covarianza espacial para evitar la sobreestimación de la significancia estadística.
 
 # Conclusiones
 
-Conclusiones basadas en resultados de los tres municipios.
+1. **Divergencia estructural del paisaje:** Los tres municipios exhiben tipologías territoriales contrastantes: Miches se caracteriza por una matriz predominantemente arbolada y continua ($PLAND = 70.17\text{ \%}$, $LPI = 69.31\text{ \%}$) con baja densidad de bordes ($ED = 134.62\text{ m/ha}$); Loma de Cabrera presenta una fragmentación moderada ($ED = 180.70\text{ m/ha}$); y El Cercado manifiesta la mayor complejidad estructural y diversidad de coberturas ($SHDI = 1.282$, $ED = 189.66\text{ m/ha}$).
+2. **Limitaciones del registro florístico:** La escasez y concentración espacial de las ocurrencias de GBIF en menos de 5 ventanas por territorio impidió parametrizar modelos lineales generalizados de riqueza vegetal, evidenciando la persistencia de vacíos de información botánica sistemática en el país.
+3. **Autocorrelación espacial confirmada:** La presencia de dependencia espacial positiva y altamente significativa en las cuadrículas de 2 km ($I > 0.36$, $p = 0.001$ en todos los casos) confirma que las ventanas contiguas no actúan como réplicas estadísticas independientes, haciendo indispensable el uso de modelos autorregresivos explícitos para inferencias macroecológicas causales..
 
 # Auditoría de IA
 
-Documentar uso, verificación y corrección de errores, o declarar no uso.
+En cumplimiento con las normas de integridad académica, se documenta la intervención de herramientas de inteligencia artificial generativa como apoyo técnico y las correcciones críticas aplicadas por el autor durante el flujo de trabajo:
+
+1. **Identificación de fallas y bucles inducidos por el asistente:**
+   * **Alucinación metodológica sobre el software utilizado (QGIS):** El asistente introdujo erróneamente referencias al uso de QGIS en la trazabilidad y en los encabezados analíticos, desconociendo que todo el procesamiento espacial se ejecutó estrictamente en R (`terra`, `sf`, `landscapemetrics`) y Google Earth Engine. El autor detectó y purgó cualquier mención espuria a software no empleado.
+   * **Incomprensión del mecanismo de citación y automatización bibliográfica:** Ante la instrucción expresa de estructurar la sección final mediante el ancla nativa de Pandoc/Bookdown para compilar y ordenar automáticamente la literatura desde `bibliografia.bib`, el asistente cayó en un bucle sugiriendo copiar referencias manualmente o inventando citas ajenas al archivo `.bib`. El autor forzó la corrección implementando `nocite: '@*'` en el YAML y delimitando el bloque `# Referencias {#referencias .unnumbered}` con `<div id="refs"></div>`.
+   * **Errores de sintaxis en salida LaTeX:** El asistente generó instrucciones que provocaron el fallo crítico de compilación en TinyTeX (`macro parameter character #' in restricted horizontal mode`) debido a encabezados Markdown no escapados dentro de bloques procesados con `results='asis'`.
+
+2. **Verificación y control del autor:**
+   * **Supervisión de parámetros:** El autor verificó y aplicó directamente la semilla numérica asignada (`444444`), validando la selección aleatoria estricta de Miches, Loma de Cabrera y El Cercado.
+   * **Alineación bibliográfica real:** El autor restringió las citas del manuscrito exclusivamente a las 12 fuentes documentadas en `bibliografia.bib`, corrigiendo las atribuciones conceptuales de fragmentación (Fahrig, Forman, Haddad), métricas (McGarigal, Hesselbarth), fuentes cartográficas/florísticas (ONE, ESA WorldCover, GBIF) y escala espacial/MAUP (Wong).
+   * **Validación métrica:** Todos los cálculos numéricos (superficies netas, valores de Shannon, densidad de bordes y coeficientes de Moran) fueron cotejados directamente contra las salidas de las tablas en `resultados/tablas/` para asegurar que el texto no contuviera alucinaciones o cifras extrapoladas.
 
 # Reproducibilidad
 
-**Código R reproducible:** `analisis.Rmd` (único cuaderno de análisis).
-**Código JavaScript GEE:** `exportar_worldcover_desde_gee.js`.
-Conservar GeoTIFF originales, archivos de selección y resultados QGIS.
+El flujo analítico de este estudio fue diseñado bajo estándares de reproducibilidad computacional abierta:
+
+- **Motor analítico principal:** Todos los procedimientos de carga, enmascaramiento ráster, cálculo de métricas de paisaje con `landscapemetrics`, partición en cuadrículas regulares de 2 km, agregación de registros de GBIF, contrastes no paramétricos y análisis de autocorrelación espacial (Moran) se encuentran programados y documentados en el cuaderno reproducible único `analisis.Rmd` ejecutado enteramente en el entorno de R.
+- **Extracción de datos satelitales:** La delimitación de áreas envolventes y descarga de las bandas de ESA WorldCover 2021 (10 m) se ejecutó mediante el script de Google Earth Engine `exportar_worldcover_desde_gee.js`, utilizando el vector unificado de los límites municipales.
+- **Datos primarios y trazabilidad:** Se conservan en el árbol del proyecto los archivos GeoTIFF originales (`worldcover_*.tif`), las capas vectoriales (`tres_municipios.shp`, `municipios_seleccionados.gpkg`), los catálogos descargados de GBIF y la tabla estructurada de ventanas y métricas en `resultados/tablas/`, sin intermediación de software SIG de escritorio secundario.
+- **Semilla y aleatorización:** La selección de Miches (080802), Loma de Cabrera (040502) y El Cercado (072203) se encuentra fijada mediante `set.seed(444444)` en el entorno R.
+- **Entorno computacional:** Las versiones de las librerías espaciales (`sf`, `terra`, `spdep`, `landscapemetrics`), del motor R y del sistema operativo quedan registradas a continuación mediante la función de volcado de sesión:
 
 ```{r informacion-sesion, echo=FALSE}
 print(sessionInfo())
 ```
 
-# Referencias {-}
+# Referencias {#referencias .unnumbered}
+<div id="refs"></div>

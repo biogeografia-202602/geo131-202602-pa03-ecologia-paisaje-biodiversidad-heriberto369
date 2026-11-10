@@ -1,0 +1,889 @@
+% Options for packages loaded elsewhere
+\PassOptionsToPackage{unicode}{hyperref}
+\PassOptionsToPackage{hyphens}{url}
+%
+\documentclass[
+]{article}
+\usepackage{amsmath,amssymb}
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{textcomp} % provide euro and other symbols
+\else % if luatex or xetex
+  \usepackage{unicode-math} % this also loads fontspec
+  \defaultfontfeatures{Scale=MatchLowercase}
+  \defaultfontfeatures[\rmfamily]{Ligatures=TeX,Scale=1}
+\fi
+\usepackage{lmodern}
+\ifPDFTeX\else
+  % xetex/luatex font selection
+\fi
+% Use upquote if available, for straight quotes in verbatim environments
+\IfFileExists{upquote.sty}{\usepackage{upquote}}{}
+\IfFileExists{microtype.sty}{% use microtype if available
+  \usepackage[]{microtype}
+  \UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts
+}{}
+\makeatletter
+\@ifundefined{KOMAClassName}{% if non-KOMA class
+  \IfFileExists{parskip.sty}{%
+    \usepackage{parskip}
+  }{% else
+    \setlength{\parindent}{0pt}
+    \setlength{\parskip}{6pt plus 2pt minus 1pt}}
+}{% if KOMA class
+  \KOMAoptions{parskip=half}}
+\makeatother
+\usepackage{xcolor}
+\usepackage[margin=1in]{geometry}
+\usepackage{longtable,booktabs,array}
+\usepackage{calc} % for calculating minipage widths
+% Correct order of tables after \paragraph or \subparagraph
+\usepackage{etoolbox}
+\makeatletter
+\patchcmd\longtable{\par}{\if@noskipsec\mbox{}\fi\par}{}{}
+\makeatother
+% Allow footnotes in longtable head/foot
+\IfFileExists{footnotehyper.sty}{\usepackage{footnotehyper}}{\usepackage{footnote}}
+\makesavenoteenv{longtable}
+\usepackage{graphicx}
+\makeatletter
+\def\maxwidth{\ifdim\Gin@nat@width>\linewidth\linewidth\else\Gin@nat@width\fi}
+\def\maxheight{\ifdim\Gin@nat@height>\textheight\textheight\else\Gin@nat@height\fi}
+\makeatother
+% Scale images if necessary, so that they will not overflow the page
+% margins by default, and it is still possible to overwrite the defaults
+% using explicit options in \includegraphics[width, height, ...]{}
+\setkeys{Gin}{width=\maxwidth,height=\maxheight,keepaspectratio}
+% Set default figure placement to htbp
+\makeatletter
+\def\fps@figure{htbp}
+\makeatother
+\setlength{\emergencystretch}{3em} % prevent overfull lines
+\providecommand{\tightlist}{%
+  \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\setcounter{secnumdepth}{-\maxdimen} % remove section numbering
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{wrapfig}
+\usepackage{float}
+\usepackage{colortbl}
+\usepackage{pdflscape}
+\usepackage{tabu}
+\usepackage{threeparttable}
+\usepackage{threeparttablex}
+\usepackage[normalem]{ulem}
+\usepackage{makecell}
+\usepackage{xcolor}
+\ifLuaTeX
+  \usepackage{selnolig}  % disable illegal ligatures
+\fi
+\usepackage{bookmark}
+\IfFileExists{xurl.sty}{\usepackage{xurl}}{} % add URL line breaks if available
+\urlstyle{same}
+\hypersetup{
+  pdftitle={PA03 · Cuaderno único de análisis},
+  hidelinks,
+  pdfcreator={LaTeX via pandoc}}
+
+\title{PA03 · Cuaderno único de análisis}
+\author{}
+\date{\vspace{-2.5em}}
+
+\begin{document}
+\maketitle
+
+{
+\setcounter{tocdepth}{1}
+\tableofcontents
+}
+\section{Fundamentos de las técnicas
+utilizadas}\label{fundamentos-de-las-tuxe9cnicas-utilizadas}
+
+El análisis combina métricas de ecología del paisaje, registros de
+biodiversidad y procedimientos estadísticos exploratorios. La unidad
+espacial principal es una ventana de 2 km, delimitada por el municipio.
+
+\subsection{Métricas de estructura del
+paisaje}\label{muxe9tricas-de-estructura-del-paisaje}
+
+A partir de ESA WorldCover 2021 se calculan las siguientes métricas:
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{PLAND:} porcentaje del paisaje ocupado por una clase.
+\item
+  \textbf{NP:} número de parches de una clase.
+\item
+  \textbf{PD:} densidad de parches por unidad de superficie.
+\item
+  \textbf{ED:} densidad de bordes, expresada en m/ha.
+\item
+  \textbf{LPI:} porcentaje del paisaje ocupado por el parche mayor.
+\item
+  \textbf{SHDI:} índice de diversidad de Shannon aplicado a las
+  proporciones de las clases de cobertura.
+\end{itemize}
+
+Las expresiones principales son:
+
+\[
+PLAND_i = 100\frac{A_i}{A}
+\]
+
+\[
+PD_i = \frac{N_i}{A}10^6
+\]
+
+\[
+ED = \frac{E}{A}10^4
+\]
+
+\[
+LPI = 100\frac{\max(a_{ij})}{A}
+\]
+
+\[
+SHDI = -\sum_{i=1}^{m}p_i\ln(p_i)
+\]
+
+donde \(A\) es el área total en m², \(A_i\) es el área de la clase
+\(i\), \(N_i\) su número de parches, \(E\) la longitud total de bordes
+en metros, \(a_{ij}\) el área de un parche y \(p_i\) la proporción del
+paisaje ocupada por la clase \(i\).
+
+\subsection{Riqueza observada y regresión de
+Poisson}\label{riqueza-observada-y-regresiuxf3n-de-poisson}
+
+La riqueza observada es el número de especies diferentes registradas por
+GBIF en cada ventana. Se utiliza un modelo lineal generalizado (GLM) de
+Poisson para explorar su relación con la estructura del paisaje:
+
+\[
+S_i \sim \operatorname{Poisson}(\mu_i)
+\]
+
+\[
+\log(\mu_i) =
+\beta_0 +
+\beta_1 ED_i^* +
+\beta_2 SHDI_i^* +
+\beta_3\log(1+N_i)
+\]
+
+donde \(S_i\) es la riqueza observada, \(\mu_i\) su valor esperado,
+\(ED_i^*\) y \(SHDI_i^*\) son predictores estandarizados, y \(N_i\) es
+el número de registros GBIF.
+
+El término \(\log(1+N_i)\) es un \textbf{predictor estimado}, no un
+\emph{offset}. Aproxima diferencias en intensidad de observación, pero
+no constituye una corrección completa del esfuerzo de muestreo.
+
+\subsection{Comparación entre municipios:
+Kruskal--Wallis}\label{comparaciuxf3n-entre-municipios-kruskalwallis}
+
+Se utiliza Kruskal--Wallis para contrastar si las distribuciones de ED y
+SHDI difieren entre los tres municipios, utilizando los rangos de los
+valores observados:
+
+\[
+H =
+\frac{12}{n(n+1)}
+\sum_{j=1}^{k}
+\frac{R_j^2}{n_j}
+-3(n+1)
+\]
+
+donde \(R_j\) es la suma de rangos del grupo \(j\), \(n_j\) su tamaño,
+\(n\) el total de observaciones y \(k\) el número de grupos. En
+presencia de empates se aplica la corrección correspondiente.
+
+Cuando procede, se realizan comparaciones de Wilcoxon por pares,
+ajustando los valores \(p\) mediante el procedimiento de Holm.
+
+\subsection{Autocorrelación espacial: Moran
+global}\label{autocorrelaciuxf3n-espacial-moran-global}
+
+El índice global de Moran evalúa si los valores de ventanas vecinas
+tienden a parecerse:
+
+\[
+I =
+\frac{n}{S_0}
+\frac{
+\sum_i\sum_j w_{ij}(x_i-\bar{x})(x_j-\bar{x})
+}{
+\sum_i(x_i-\bar{x})^2
+}
+\]
+
+donde \(w_{ij}\) representa la relación de vecindad entre ventanas y
+\(S_0=\sum_i\sum_j w_{ij}\).
+
+Se utiliza vecindad de tipo reina y una prueba de permutaciones con 999
+simulaciones. Se evalúa Moran para ED y SHDI, y también para los
+residuos de Pearson del modelo Poisson:
+
+\[
+r_i =
+\frac{S_i-\hat{\mu}_i}{\sqrt{\hat{\mu}_i}}
+\]
+
+Valores positivos de Moran sugieren agrupamiento espacial de valores
+similares; valores negativos sugieren alternancia espacial.
+
+La autocorrelación significativa en los residuos indica que el modelo
+puede haber dejado estructura espacial sin explicar.
+
+\subsection{Alcance de la inferencia}\label{alcance-de-la-inferencia}
+
+Los análisis son exploratorios. Las ventanas de un mismo municipio no
+constituyen necesariamente observaciones independientes. Además, los
+registros GBIF presentan heterogeneidad espacial en el esfuerzo de
+observación. Por ello, los valores \(p\) no deben interpretarse como
+evidencia causal ni como inferencias representativas de todos los
+municipios del país.
+
+\subsection{Laboratorio visual: cómo cambian los índices al reorganizar
+el
+mosaico}\label{laboratorio-visual-cuxf3mo-cambian-los-uxedndices-al-reorganizar-el-mosaico}
+
+Los siguientes mosaicos son \textbf{ejemplos didácticos sintéticos}, no
+datos de los municipios. En verde aparece la clase 10 (cobertura
+arbórea) y en amarillo la clase 30 (herbazal). Cada pareja conserva el
+mismo tamaño de píxel y extensión. El número mostrado es calculado
+realmente con \texttt{landscapemetrics}, no estimado visualmente.
+\textbf{PLAND, NP y PD se refieren a la clase 10}; ED, LPI y SHDI se
+calculan para el paisaje completo. El índice de diversidad SHDI puede
+mantenerse idéntico aunque la disposición de los parches cambie.
+
+\begin{figure}
+\centering
+\includegraphics{analisis_files/figure-latex/mosaicos-indices-didacticos-1.pdf}
+\caption{Ejemplos sintéticos de seis métricas de ecología del paisaje
+calculadas mediante \texttt{landscapemetrics}. El verde representa
+cobertura arbórea (clase 10 de ESA WorldCover) y el amarillo, herbazal
+(clase 30). PLAND, NP, PD y LPI se calculan para la clase arbórea,
+mientras que ED y SHDI corresponden al paisaje completo. En PD se
+modifica la resolución espacial manteniendo constante la configuración
+de celdas, para ilustrar el efecto del área sobre la densidad de
+parches. Los mosaicos son ejemplos didácticos y no representan
+coberturas reales.}
+\end{figure}
+
+\textbf{Para interpretar las figuras:} una mayor densidad de parches o
+de bordes no implica necesariamente menor biodiversidad; las
+consecuencias dependen del taxón, la escala y el contexto. En
+particular, SHDI refleja diversidad de \textbf{coberturas}, no riqueza
+florística. En los análisis reales, \texttt{landscapemetrics} calcula
+los índices sobre el ráster municipal enmascarado y sobre las ventanas,
+no sobre estos mosaicos didácticos.
+
+\section{Preparación del entorno}\label{preparaciuxf3n-del-entorno}
+
+Este cuaderno contiene todo \textbf{código R que necesitarás} en la
+práctica. Ejecútalo por bloques interactivamente desde la raíz del
+proyecto o téjelo completo. \texttt{plantilla.Rmd} lo incorpora como
+hijo. Los resultados científicos requieren los tres GeoTIFF reales de
+GEE; \textbf{no se simulan datos}. La primera ejecución se detendrá en
+\texttt{set.seed()} hasta que escribas tu semilla.
+
+\subsection{Instalación condicionada de
+paquetes}\label{instalaciuxf3n-condicionada-de-paquetes}
+
+Este bloque comprueba paquetes. Instala los faltantes
+\textbf{interactivamente} antes de tejer el documento; no se ejecuta
+durante la compilación.
+
+\section{Funciones auxiliares}\label{funciones-auxiliares}
+
+Se definen aquí, no en scripts externos. Inventarían los municipios y
+depuran preliminarmente las ocurrencias GBIF. La revisión taxonómica
+requiere además una auditoría documentada.
+
+\section{Sorteo reproducible y Shapefile para Earth
+Engine}\label{sorteo-reproducible-y-shapefile-para-earth-engine}
+
+\textbf{Completa \texttt{set.seed()} con un entero de 100 a 999999.} Se
+ordena primero el universo de municipios. El bloque produce
+\texttt{municipios\_sorteados.csv} y \texttt{tres\_municipios.shp} con
+sus archivos asociados. Si cambias la semilla, el sorteo y el Shapefile
+se sustituyen. Sube el nuevo Shapefile a GEE y vuelve a exportar los
+TIFF; \textbf{no mezcles coberturas de un sorteo anterior}.
+
+\begin{verbatim}
+##    codigo                carpeta
+## 59 080802          080802_miches
+## 20 040502 040502_loma-de-cabrera
+## 57 072203      072203_el-cercado
+\end{verbatim}
+
+\section{Paso manual: Earth Engine y
+QGIS}\label{paso-manual-earth-engine-y-qgis}
+
+Sube los componentes del Shapefile a GEE como \emph{Table Asset}.
+Completa \texttt{exportar\_worldcover\_desde\_gee.js} con tu asset, los
+tres códigos de seis dígitos y sus nombres de carpeta; ejecuta las tres
+exportaciones. Descarga los TIFF a
+\texttt{datos/procesados/worldcover\_2021\_\textless{}codigo\_nombre\textgreater{}.tif}.
+
+En QGIS abre el ráster municipal enmascarado que genera este cuaderno,
+calcula métricas equivalentes y registra los resultados en
+\texttt{qgis/resultados\_lecos.csv}. El procedimiento y los criterios de
+equivalencia están descritos exclusivamente en \texttt{README.Rmd}.
+
+\section{Métricas del paisaje y ecología numérica de los tres
+municipios}\label{muxe9tricas-del-paisaje-y-ecologuxeda-numuxe9rica-de-los-tres-municipios}
+
+Se leen los tres municipios \textbf{desde el CSV del sorteo}, no desde
+parámetros. Se enmascara WorldCover al municipio (sin buffer), se
+calculan métricas de paisaje y clase y se construyen ventanas de 2 km
+para asociar coberturas con registros de plantas. Los ceros sin
+observaciones no se interpretan como ausencia de especies. La regresión
+de riqueza es exploratoria. La NMDS se descartó por la escasez de
+taxones compartidos entre ventanas. Se comparan ED y SHDI mediante
+Kruskal--Wallis y se evalúa su autocorrelación espacial con Moran.
+
+\subsection{Municipio: 080802\_miches}\label{municipio-080802_miches}
+
+Celdas válidas dentro del municipio: 4,444,604
+
+Clases WorldCover presentes: 10, 20, 30, 40, 50, 60, 80, 90, 95
+
+\begin{longtable}[]{@{}lrlr@{}}
+\caption{Métricas 080802\_miches}\tabularnewline
+\toprule\noalign{}
+level & class & metric & value \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+level & class & metric & value \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+class & 10 & np & 2371.000 \\
+class & 20 & np & 29.000 \\
+class & 30 & np & 5781.000 \\
+class & 40 & np & 80.000 \\
+class & 50 & np & 410.000 \\
+class & 60 & np & 225.000 \\
+class & 80 & np & 130.000 \\
+class & 90 & np & 868.000 \\
+class & 95 & np & 76.000 \\
+class & 10 & pd & 5.335 \\
+class & 20 & pd & 0.065 \\
+class & 30 & pd & 13.007 \\
+class & 40 & pd & 0.180 \\
+class & 50 & pd & 0.922 \\
+class & 60 & pd & 0.506 \\
+class & 80 & pd & 0.292 \\
+class & 90 & pd & 1.953 \\
+class & 95 & pd & 0.171 \\
+class & 10 & pland & 66.192 \\
+class & 20 & pland & 0.006 \\
+class & 30 & pland & 22.024 \\
+class & 40 & pland & 1.596 \\
+class & 50 & pland & 0.534 \\
+class & 60 & pland & 0.121 \\
+class & 80 & pland & 3.222 \\
+class & 90 & pland & 2.839 \\
+class & 95 & pland & 3.466 \\
+landscape & NA & ed & 89.656 \\
+landscape & NA & lpi & 62.929 \\
+landscape & NA & shdi & 1.037 \\
+\end{longtable}
+
+\begin{center}\includegraphics[width=1\linewidth]{analisis_files/figure-latex/ejecutar-analisis-1} \end{center}
+
+Ventanas: 107; registros asignados: 446
+
+Modelo Poisson exploratorio con log1p(n\_registros) como predictor.
+
+ATENCIÓN: la riqueza y el número de registros proceden de GBIF. Este
+predictor aproxima el esfuerzo de observación, pero no elimina los
+sesgos de muestreo ni la dependencia espacial.
+
+\begin{longtable}[]{@{}lrrrr@{}}
+\toprule\noalign{}
+& Estimate & Std. Error & z value &
+Pr(\textgreater\textbar z\textbar) \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+(Intercept) & -0.443 & 0.165 & -2.690 & 0.007 \\
+scale(ed) & -0.004 & 0.111 & -0.036 & 0.972 \\
+scale(shdi) & 0.006 & 0.108 & 0.060 & 0.952 \\
+log1p(n\_registros) & 1.032 & 0.054 & 19.261 & 0.000 \\
+\end{longtable}
+
+Dispersión Pearson: 0.19
+
+Cambios porcentuales estimados por +1 desviación estándar: scale(ed)
+scale(shdi) -0.39 0.65
+
+\subsection{Municipio:
+040502\_loma-de-cabrera}\label{municipio-040502_loma-de-cabrera}
+
+Celdas válidas dentro del municipio: 2,471,662
+
+Clases WorldCover presentes: 10, 20, 30, 40, 50, 60, 80, 90
+
+\begin{longtable}[]{@{}lrlr@{}}
+\caption{Métricas 040502\_loma-de-cabrera}\tabularnewline
+\toprule\noalign{}
+level & class & metric & value \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+level & class & metric & value \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+class & 10 & np & 1498.000 \\
+class & 20 & np & 302.000 \\
+class & 30 & np & 3505.000 \\
+class & 40 & np & 376.000 \\
+class & 50 & np & 403.000 \\
+class & 60 & np & 72.000 \\
+class & 80 & np & 9.000 \\
+class & 90 & np & 5.000 \\
+class & 10 & pd & 6.061 \\
+class & 20 & pd & 1.222 \\
+class & 30 & pd & 14.181 \\
+class & 40 & pd & 1.521 \\
+class & 50 & pd & 1.630 \\
+class & 60 & pd & 0.291 \\
+class & 80 & pd & 0.036 \\
+class & 90 & pd & 0.020 \\
+class & 10 & pland & 63.219 \\
+class & 20 & pland & 0.245 \\
+class & 30 & pland & 35.836 \\
+class & 40 & pland & 0.252 \\
+class & 50 & pland & 0.401 \\
+class & 60 & pland & 0.018 \\
+class & 80 & pland & 0.029 \\
+class & 90 & pland & 0.001 \\
+landscape & NA & ed & 126.250 \\
+landscape & NA & lpi & 61.847 \\
+landscape & NA & shdi & 0.714 \\
+\end{longtable}
+
+\begin{center}\includegraphics[width=1\linewidth]{analisis_files/figure-latex/ejecutar-analisis-2} \end{center}
+
+\begin{center}\includegraphics[width=1\linewidth]{analisis_files/figure-latex/ejecutar-analisis-3} \end{center}
+
+Ventanas: 64; registros asignados: 234
+
+Modelo Poisson exploratorio con log1p(n\_registros) como predictor.
+
+ATENCIÓN: la riqueza y el número de registros proceden de GBIF. Este
+predictor aproxima el esfuerzo de observación, pero no elimina los
+sesgos de muestreo ni la dependencia espacial.
+
+\begin{longtable}[]{@{}lrrrr@{}}
+\toprule\noalign{}
+& Estimate & Std. Error & z value &
+Pr(\textgreater\textbar z\textbar) \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+(Intercept) & -0.594 & 0.255 & -2.328 & 0.020 \\
+scale(ed) & -0.043 & 0.114 & -0.380 & 0.704 \\
+scale(shdi) & 0.078 & 0.092 & 0.850 & 0.396 \\
+log1p(n\_registros) & 1.098 & 0.080 & 13.806 & 0.000 \\
+\end{longtable}
+
+Dispersión Pearson: 0.14
+
+Cambios porcentuales estimados por +1 desviación estándar: scale(ed)
+scale(shdi) -4.23 8.15
+
+\subsection{Municipio:
+072203\_el-cercado}\label{municipio-072203_el-cercado}
+
+Celdas válidas dentro del municipio: 2,782,756
+
+Clases WorldCover presentes: 10, 20, 30, 40, 50, 60, 80
+
+\begin{longtable}[]{@{}lrlr@{}}
+\caption{Métricas 072203\_el-cercado}\tabularnewline
+\toprule\noalign{}
+level & class & metric & value \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+level & class & metric & value \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+class & 10 & np & 4423.000 \\
+class & 20 & np & 1438.000 \\
+class & 30 & np & 2171.000 \\
+class & 40 & np & 1466.000 \\
+class & 50 & np & 473.000 \\
+class & 60 & np & 270.000 \\
+class & 80 & np & 3.000 \\
+class & 10 & pd & 15.894 \\
+class & 20 & pd & 5.168 \\
+class & 30 & pd & 7.802 \\
+class & 40 & pd & 5.268 \\
+class & 50 & pd & 1.700 \\
+class & 60 & pd & 0.970 \\
+class & 80 & pd & 0.011 \\
+class & 10 & pland & 35.477 \\
+class & 20 & pland & 1.015 \\
+class & 30 & pland & 60.106 \\
+class & 40 & pland & 2.512 \\
+class & 50 & pland & 0.795 \\
+class & 60 & pland & 0.057 \\
+class & 80 & pland & 0.037 \\
+landscape & NA & ed & 131.658 \\
+landscape & NA & lpi & 50.504 \\
+landscape & NA & shdi & 0.858 \\
+\end{longtable}
+
+\begin{center}\includegraphics[width=1\linewidth]{analisis_files/figure-latex/ejecutar-analisis-4} \end{center}
+
+\begin{center}\includegraphics[width=1\linewidth]{analisis_files/figure-latex/ejecutar-analisis-5} \end{center}
+
+Ventanas: 69; registros asignados: 727
+
+\begin{center}\includegraphics[width=1\linewidth]{analisis_files/figure-latex/ejecutar-analisis-6} \end{center}
+
+Modelo Poisson exploratorio con log1p(n\_registros) como predictor.
+
+ATENCIÓN: la riqueza y el número de registros proceden de GBIF. Este
+predictor aproxima el esfuerzo de observación, pero no elimina los
+sesgos de muestreo ni la dependencia espacial.
+
+\begin{longtable}[]{@{}lrrrr@{}}
+\toprule\noalign{}
+& Estimate & Std. Error & z value &
+Pr(\textgreater\textbar z\textbar) \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+(Intercept) & -0.188 & 0.213 & -0.880 & 0.379 \\
+scale(ed) & 0.051 & 0.130 & 0.389 & 0.697 \\
+scale(shdi) & 0.019 & 0.115 & 0.165 & 0.869 \\
+log1p(n\_registros) & 0.979 & 0.060 & 16.300 & 0.000 \\
+\end{longtable}
+
+Dispersión Pearson: 0.39
+
+Cambios porcentuales estimados por +1 desviación estándar: scale(ed)
+scale(shdi) 5.19 1.92
+
+\subsection{Comparación descriptiva entre municipios
+(ventanas)}\label{comparaciuxf3n-descriptiva-entre-municipios-ventanas}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.2427}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.2233}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.1165}}
+  >{\raggedleft\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.0388}}
+  >{\raggedleft\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.0777}}
+  >{\raggedleft\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.0777}}
+  >{\raggedleft\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.0680}}
+  >{\raggedleft\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.0777}}
+  >{\raggedleft\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.0777}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+municipio
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+metrica
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+n
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+media
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+mediana
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+sd
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+q25
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+q75
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+040502\_loma-de-cabrera.1 & 040502\_loma-de-cabrera & ed & 64 & 124.805
+& 134.037 & 41.951 & 96.154 & 152.901 \\
+040502\_loma-de-cabrera.2 & 040502\_loma-de-cabrera & shdi & 64 & 0.619
+& 0.689 & 0.174 & 0.531 & 0.711 \\
+040502\_loma-de-cabrera.3 & 040502\_loma-de-cabrera & riqueza & 64 &
+2.969 & 0.000 & 7.938 & 0.000 & 1.000 \\
+040502\_loma-de-cabrera.4 & 040502\_loma-de-cabrera & n\_registros & 64
+& 3.656 & 0.000 & 10.136 & 0.000 & 2.000 \\
+072203\_el-cercado.1 & 072203\_el-cercado & ed & 69 & 129.501 & 135.483
+& 41.503 & 104.775 & 156.375 \\
+072203\_el-cercado.2 & 072203\_el-cercado & shdi & 69 & 0.703 & 0.714 &
+0.185 & 0.626 & 0.799 \\
+072203\_el-cercado.3 & 072203\_el-cercado & riqueza & 69 & 7.580 & 0.000
+& 27.055 & 0.000 & 3.000 \\
+072203\_el-cercado.4 & 072203\_el-cercado & n\_registros & 69 & 10.536 &
+0.000 & 43.962 & 0.000 & 3.000 \\
+080802\_miches.1 & 080802\_miches & ed & 107 & 90.213 & 94.225 & 42.591
+& 58.223 & 125.602 \\
+080802\_miches.2 & 080802\_miches & shdi & 107 & 0.627 & 0.599 & 0.358 &
+0.363 & 0.793 \\
+080802\_miches.3 & 080802\_miches & riqueza & 107 & 3.252 & 0.000 &
+7.433 & 0.000 & 3.000 \\
+080802\_miches.4 & 080802\_miches & n\_registros & 107 & 4.168 & 0.000 &
+10.113 & 0.000 & 4.000 \\
+\end{longtable}
+
+\begin{center}\includegraphics[width=1\linewidth]{analisis_files/figure-latex/ejecutar-analisis-7} \end{center}
+
+\begin{center}\includegraphics[width=1\linewidth]{analisis_files/figure-latex/ejecutar-analisis-8} \end{center}
+
+Nota: comparación descriptiva; las ventanas pueden presentar
+autocorrelación espacial.
+
+\subsection{Kruskal--Wallis entre municipios
+(exploratorio)}\label{kruskalwallis-entre-municipios-exploratorio}
+
+\begin{longtable}[]{@{}lrrrr@{}}
+\toprule\noalign{}
+metrica & estadistico\_H & gl & p\_valor & n \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+ed & 40.4776 & 2 & 0.0000 & 240 \\
+shdi & 8.3855 & 2 & 0.0151 & 240 \\
+\end{longtable}
+
+Comparaciones por pares: Wilcoxon, ajuste Holm (no Dunn).
+
+\begin{longtable}[]{@{}lllr@{}}
+\toprule\noalign{}
+metrica & municipio\_1 & municipio\_2 & p\_ajustado \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+ed & 072203\_el-cercado & 040502\_loma-de-cabrera & 0.6251 \\
+ed & 080802\_miches & 040502\_loma-de-cabrera & 0.0000 \\
+ed & 080802\_miches & 072203\_el-cercado & 0.0000 \\
+shdi & 072203\_el-cercado & 040502\_loma-de-cabrera & 0.0326 \\
+shdi & 080802\_miches & 040502\_loma-de-cabrera & 0.4166 \\
+shdi & 080802\_miches & 072203\_el-cercado & 0.0300 \\
+\end{longtable}
+
+Los p-valores de KW/Wilcoxon presuponen independencia; evaluar Moran
+antes de interpretarlos.
+
+\subsection{Moran global por municipio (autocorrelación
+espacial)}\label{moran-global-por-municipio-autocorrelaciuxf3n-espacial}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 14\tabcolsep) * \real{0.2421}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 14\tabcolsep) * \real{0.0842}}
+  >{\raggedleft\arraybackslash}p{(\columnwidth - 14\tabcolsep) * \real{0.0421}}
+  >{\raggedleft\arraybackslash}p{(\columnwidth - 14\tabcolsep) * \real{0.0737}}
+  >{\raggedleft\arraybackslash}p{(\columnwidth - 14\tabcolsep) * \real{0.1474}}
+  >{\raggedleft\arraybackslash}p{(\columnwidth - 14\tabcolsep) * \real{0.1684}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 14\tabcolsep) * \real{0.0947}}
+  >{\raggedleft\arraybackslash}p{(\columnwidth - 14\tabcolsep) * \real{0.1474}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+municipio
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+metrica
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+n
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+I
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+p\_permutacion
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+islas\_excluidas
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+vecindad
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+permutaciones
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+080802\_miches & ed & 107 & 0.4732 & 0 & 0 & reina & 999 \\
+080802\_miches & shdi & 107 & 0.5229 & 0 & 0 & reina & 999 \\
+040502\_loma-de-cabrera & ed & 64 & 0.4630 & 0 & 0 & reina & 999 \\
+040502\_loma-de-cabrera & shdi & 64 & 0.5411 & 0 & 0 & reina & 999 \\
+072203\_el-cercado & ed & 69 & 0.5143 & 0 & 0 & reina & 999 \\
+072203\_el-cercado & shdi & 69 & 0.3673 & 0 & 0 & reina & 999 \\
+\end{longtable}
+
+Moran I positivo sugiere agrupamiento de valores similares; negativo,
+dispersión. Una prueba no significativa no demuestra independencia. Los
+contrastes KW son exploratorios.
+
+\subsection{Moran global sobre residuos del GLM
+Poisson}\label{moran-global-sobre-residuos-del-glm-poisson}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 14\tabcolsep) * \real{0.2556}}
+  >{\raggedleft\arraybackslash}p{(\columnwidth - 14\tabcolsep) * \real{0.0333}}
+  >{\raggedleft\arraybackslash}p{(\columnwidth - 14\tabcolsep) * \real{0.0889}}
+  >{\raggedleft\arraybackslash}p{(\columnwidth - 14\tabcolsep) * \real{0.1556}}
+  >{\raggedleft\arraybackslash}p{(\columnwidth - 14\tabcolsep) * \real{0.0667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 14\tabcolsep) * \real{0.1444}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 14\tabcolsep) * \real{0.1000}}
+  >{\raggedleft\arraybackslash}p{(\columnwidth - 14\tabcolsep) * \real{0.1556}}@{}}
+\caption{Autocorrelación espacial de residuos de Pearson}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+municipio
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+n
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+I
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+p\_permutacion
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+islas
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+tipo\_residuo
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+vecindad
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+permutaciones
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+municipio
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+n
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+I
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+p\_permutacion
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+islas
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+tipo\_residuo
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+vecindad
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+permutaciones
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+080802\_miches & 48 & 0.1426 & 0.160 & 0 & Pearson & reina & 999 \\
+040502\_loma-de-cabrera & 23 & -0.0451 & 0.996 & 0 & Pearson & reina &
+999 \\
+072203\_el-cercado & 23 & 0.0070 & 0.740 & 2 & Pearson & reina & 999 \\
+\end{longtable}
+
+Un Moran significativo sugiere estructura espacial residual no explicada
+por el modelo. Un resultado no significativo no garantiza independencia.
+
+\subsection{Comparación con QGIS}\label{comparaciuxf3n-con-qgis}
+
+Pendiente: exportar métricas reales homologadas desde QGIS. No se
+fabrican comparaciones.
+
+\subsection{Categorías oficiales de ESA WorldCover
+2021}\label{categoruxedas-oficiales-de-esa-worldcover-2021}
+
+La banda \textbf{\texttt{Map}} de \texttt{ESA/WorldCover/v200} codifica
+las siguientes clases. Los valores son \textbf{códigos categóricos}, no
+porcentajes ni valores continuos. Los colores corresponden a la paleta
+publicada para WorldCover.
+
+\textbf{¿Qué clases se utilizan para las métricas?} Las métricas de
+\textbf{paisaje} (ED, LPI, SHDI) consideran \textbf{todas las clases
+válidas presentes} en el municipio o ventana. Las métricas de
+\textbf{clase} (PLAND, NP, PD) se calculan \textbf{por separado para
+cada clase presente}; para interpretar cobertura arbórea, se examina
+específicamente la \textbf{clase 10}, sin confundirla con el conjunto de
+vegetación natural. La clase \textbf{95 (manglares)} es distinta de la
+10. Si se propone una categoría compuesta de hábitat, habrá que
+justificarla y reclasificar explícitamente el ráster, conservando
+también el análisis original. No se deben interpretar los códigos 10,
+20, etc. como magnitudes numéricas.
+
+\begin{table}[!h]
+\centering
+\caption{\label{tab:unnamed-chunk-1}Categorías ESA WorldCover 2021}
+\centering
+\begin{tabular}[t]{rlll}
+\toprule
+Código & Clase & Color & Hexadecimal\\
+\midrule
+10 & Cobertura arbórea & \cellcolor[HTML]{006400}{\textcolor[HTML]{006400}{      }} & #006400\\
+20 & Matorral & \cellcolor[HTML]{FFBB22}{\textcolor[HTML]{FFBB22}{      }} & #FFBB22\\
+30 & Herbazal/pastizal & \cellcolor[HTML]{FFFF4C}{\textcolor[HTML]{FFFF4C}{      }} & #FFFF4C\\
+40 & Cultivos & \cellcolor[HTML]{F096FF}{\textcolor[HTML]{F096FF}{      }} & #F096FF\\
+50 & Áreas construidas & \cellcolor[HTML]{FA0000}{\textcolor[HTML]{FA0000}{      }} & #FA0000\\
+\addlinespace
+60 & Suelo desnudo/vegetación escasa & \cellcolor[HTML]{B4B4B4}{\textcolor[HTML]{B4B4B4}{      }} & #B4B4B4\\
+70 & Nieve y hielo & \cellcolor[HTML]{F0F0F0}{\textcolor[HTML]{F0F0F0}{      }} & #F0F0F0\\
+80 & Agua permanente & \cellcolor[HTML]{0064C8}{\textcolor[HTML]{0064C8}{      }} & #0064C8\\
+90 & Humedal herbáceo & \cellcolor[HTML]{0096A0}{\textcolor[HTML]{0096A0}{      }} & #0096A0\\
+95 & Manglares & \cellcolor[HTML]{00CF75}{\textcolor[HTML]{00CF75}{      }} & #00CF75\\
+\addlinespace
+100 & Musgos y líquenes & \cellcolor[HTML]{FAE6A0}{\textcolor[HTML]{FAE6A0}{      }} & #FAE6A0\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Comparación entre municipios, autocorrelación e
+inferencia}\label{comparaciuxf3n-entre-municipios-autocorrelaciuxf3n-e-inferencia}
+
+El bloque \texttt{ejecutar-analisis} calcula Kruskal--Wallis para ED y
+SHDI entre las ventanas de los tres municipios, seguido de Wilcoxon por
+pares con ajuste de Holm. Estos contrastes \textbf{no corrigen
+autocorrelación espacial}: son exploratorios, y sus valores p no deben
+presentarse como evidencia confirmatoria de diferencias entre municipios
+independientes.
+
+También calcula Moran global por municipio y métrica con contigüidad
+reina y 999 permutaciones, excluyendo ventanas aisladas cuando proceda.
+Un Moran positivo sugiere semejanza entre ventanas vecinas. Si se
+detecta autocorrelación, hay que reconocer que las pruebas
+convencionales pueden sobreestimar la información independiente. Las
+ventanas no son réplicas independientes de municipios; los resultados no
+se extrapolan a toda RD.
+
+Las tablas se guardan en
+\texttt{resultados/tablas/kruskal\_wallis\_ventanas.csv},
+\texttt{comparaciones\_pares\_holm.csv} y \texttt{moran\_ventanas.csv}.
+
+\section{Comparación R--QGIS e
+inferencia}\label{comparaciuxf3n-rqgis-e-inferencia}
+
+El bloque anterior importa \texttt{qgis/resultados\_lecos.csv}
+\textbf{solo si existe}. Las diferencias de algoritmos no requieren una
+prueba de significación: se investigan equivalencias, sesgo sistemático,
+unidades y reglas de borde. Para contrastar asociaciones ecológicas
+entre municipios, evita tratar tres promedios municipales como una
+muestra inferencial suficiente; los modelos por ventana deben considerar
+autocorrelación y esfuerzo de muestreo.
+
+\section{Productos y
+reproducibilidad}\label{productos-y-reproducibilidad}
+
+Las tablas se escriben en \texttt{resultados/tablas/}. La información de
+sesión se imprime en el manuscrito, no se mantienen scripts R externos.
+
+\end{document}

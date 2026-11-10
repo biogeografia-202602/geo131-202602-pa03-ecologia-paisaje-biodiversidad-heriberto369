@@ -5,6 +5,9 @@ output:
     toc: true
     toc_depth: 1
     number_sections: true
+  pdf_document:
+    toc: true
+    toc_depth: '1'
 ---
 
 ```{r configuracion, include=FALSE}
@@ -462,7 +465,7 @@ a exportar los TIFF; **no mezcles coberturas de un sorteo anterior**.
 catastro <- catalogo_municipios()
 catastro <- catastro[order(catastro$carpeta), , drop = FALSE]
 stopifnot(nrow(catastro) >= 3L)
-set.seed(); seleccion <- catastro[sample(seq_len(nrow(catastro)), 3L, replace = FALSE), , drop = FALSE]
+set.seed(444444); seleccion <- catastro[sample(seq_len(nrow(catastro)), 3L, replace = FALSE), , drop = FALSE]
 dir.create('datos/procesados', recursive = TRUE, showWarnings = FALSE)
 utils::write.csv(seleccion, 'datos/procesados/municipios_sorteados.csv', row.names = FALSE)
 print(seleccion[, c('codigo','carpeta')])
