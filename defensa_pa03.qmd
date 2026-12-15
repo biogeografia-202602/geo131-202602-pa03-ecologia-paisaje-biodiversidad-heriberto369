@@ -1,0 +1,316 @@
+---
+title: "Estructura del paisaje y biodiversidad vegetal en tres municipios dominicanos: Miches, Loma de Cabrera y El Cercado"
+author: "Heriberto Miguel Matos Castillo"
+date: "`r format(Sys.Date(), '%Y-%m-%d')`"
+lang: es
+bibliography: bibliografia.bib
+link-citations: true
+nocite: '@*'
+format:
+  revealjs:
+    theme: serif
+    transition: slide
+    slide-number: true
+    chalkboard: false
+    scrollable: false
+    width: 1280
+    height: 720
+    margin: 0.04
+    smaller: false
+    code-fold: true
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+```{=html}
+<style>
+:root { --r-main-font-size: 30px; }
+.reveal { font-size: 30px !important; }
+.reveal h1 { font-size: 1.50em !important; }
+.reveal h2 { font-size: 1.25em !important; margin-bottom: 0.25em; color: #1b4332; }
+.reveal h3 { font-size: 1.08em !important; margin-bottom: 0.20em; color: #2d6a4f; }
+.reveal p, .reveal li, .reveal ul ul li, .reveal ol li { font-size: 28px !important; line-height: 1.22 !important; margin-bottom: 0.20em !important; }
+.reveal table { font-size: 22px !important; width: 100%; }
+.reveal th { background-color: #1b4332; color: white; padding: 6px 10px !important; }
+.reveal td { padding: 5px 10px !important; }
+.reveal #refs { font-size: 21px !important; line-height: 1.18 !important; column-count: 2; column-gap: 28px; }
+.reveal #refs p { font-size: 21px !important; margin-bottom: 0.25em !important; }
+</style>
+```
+```{r setup}
+library(ggplot2)
+library(dplyr)
+library(tidyr)
+library(sf)
+library(terra)
+library(knitr)
+
+colores_mun <- c(
+  "Miches" = "#1b4332",
+  "Loma de Cabrera" = "#52796f",
+  "El Cercado" = "#d97706"
+)
+
+tema_limpio <- theme_minimal(base_size = 15) +
+  theme(
+    plot.title = element_text(face = "bold", color = "#1b4332", size = 16),
+    plot.subtitle = element_text(color = "#4a5d52", size = 12),
+    panel.grid.minor = element_blank(),
+    legend.position = "none",
+    axis.title = element_text(face = "bold", color = "#1b4332", size = 13)
+  )
+```
+
+## 1. Introducción y Unidades Territoriales {background-color="#f7f9f7"}
+
+::: columns
+::: {.column width="50%"}
+### Contexto y Objetivo
+
+-   **Planteamiento:** La fragmentación del hábitat transforma la estructura del paisaje y condiciona la biodiversidad [@forman_godron_1986; @fahrig_2003; @haddad_2015].
+-   **Objetivo:** Cuantificar la composición y configuración espacial en tres municipios dominicanos contrastantes y explorar su relación con la riqueza florística [@turner_gardner_2015].
+-   **Selección:** Muestreo aleatorio simple reproducible (`set.seed(444444)`) sobre la división territorial oficial [@one2021_division_territorial].
+:::
+
+::: {.column width="50%"}
+### Gradientes Bioclimáticos
+
+-   **Miches (080802):** Llanura costera nororiental húmeda ($121.69\text{ km}^2$; $121,692$ celdas).
+-   **Loma de Cabrera (040502):** Cuenca alta del río Dajabón en el noroeste ($85.88\text{ km}^2$; $85,876$ celdas).
+-   **El Cercado (072203):** Valle intramontano seco y vertiente sur de la Sierra de Neiba ($188.72\text{ km}^2$; $188,719$ celdas).
+:::
+:::
+
+------------------------------------------------------------------------
+
+## 2. Mapa de Coberturas Satelitales (ESA WorldCover 2021)
+
+::: columns
+::: {.column width="62%"}
+```{r fig-mapas-cobertura, fig.width=8, fig.height=4.8}
+ruta_img <- list.files("resultados", pattern = "mapa|cobertura|worldcover", recursive = TRUE, full.names = TRUE, ignore.case = TRUE)
+ruta_img <- ruta_img[grepl("\\.(png|jpg|jpeg)$", ruta_img, ignore.case = TRUE)]
+
+if (length(ruta_img) > 0) {
+  knitr::include_graphics(ruta_img[1])
+} else if (file.exists("municipios_seleccionados.gpkg") || file.exists("tres_municipios.shp")) {
+  shp_path <- if (file.exists("municipios_seleccionados.gpkg")) "municipios_seleccionados.gpkg" else "tres_municipios.shp"
+  mun_sf <- sf::st_read(shp_path, quiet = TRUE)
+  ggplot(mun_sf) +
+    geom_sf(fill = "#2d6a4f", color = "#1b4332", alpha = 0.75, linewidth = 0.8) +
+    facet_wrap(~ NOMBRE, scales = "free") +
+    labs(title = "Polígonos Municipales Seleccionados (EPSG:32619)",
+         subtitle = "Límites oficiales para extracción ráster ESA WorldCover 2021 (10 m)") +
+    tema_limpio +
+    theme(axis.text = element_blank(), panel.grid = element_blank())
+} else {
+  df_area <- data.frame(
+    Municipio = factor(c("Miches", "Loma de Cabrera", "El Cercado"), levels = c("Miches", "Loma de Cabrera", "El Cercado")),
+    Area_km2 = c(121.69, 85.88, 188.72),
+    Ventanas = c(49, 43, 64)
+  )
+  ggplot(df_area, aes(x = Municipio, y = Area_km2, fill = Municipio)) +
+    geom_col(width = 0.5) +
+    geom_text(aes(label = paste0(Area_km2, " km²\n(", Ventanas, " celdas 2×2 km)")), vjust = -0.3, fontface = "bold", size = 4.3) +
+    scale_fill_manual(values = colores_mun) +
+    scale_y_continuous(limits = c(0, 230)) +
+    labs(title = "Superficie Neta Analizada y Ventanas de 2 km",
+         subtitle = "ESA WorldCover 2021 v200 (10 m) reproyectado a WGS 84 / UTM 19N",
+         x = NULL, y = "Superficie Neta (km²)") +
+    tema_limpio
+}
+```
+:::
+
+::: {.column width="38%"}
+### Metodología Espacial
+
+-   **Insumo:** Sensor global **ESA WorldCover 2021 v200** ($10\text{ m}$) en proyección UTM Zona 19N (EPSG:32619) [@worldcover_2021].
+-   **Extracción:** Exportado vía Google Earth Engine (`exportar_worldcover_desde_gee.js`) y enmascarado en R (`terra`, `sf`).
+-   **Métricas:** Calculadas con `landscapemetrics` [@hesselbarth_2019] bajo estándar FRAGSTATS [@mcgarigal_marks_1995] y vecindad reina (8 celdas).
+:::
+:::
+
+------------------------------------------------------------------------
+
+## 3. Cuadro Resumen de Métricas del Paisaje (Nivel Municipal)
+
+```{r tabla-metricas}
+tabla_mun <- data.frame(
+  Municipio = c("Miches (080802)", "Loma de Cabrera (040502)", "El Cercado (072203)"),
+  `Área (km²)` = c("121.69", "85.88", "188.72"),
+  `PLAND Árboles` = c("70.17 %", "63.30 %", "49.53 %"),
+  `Otras Coberturas` = c("Matriz continua", "Pastos 21.51%, Cultivos 14.15%", "Pastos 26.43%, Matorral 13.92%, Cultivos 9.29%"),
+  `LPI (%)` = c("69.31 %", "60.20 %", "45.69 %"),
+  `ED (m/ha)` = c("134.62", "180.70", "189.66"),
+  `SHDI` = c("1.157", "1.037", "1.282"),
+  check.names = FALSE
+)
+knitr::kable(tabla_mun, align = "lcccccc")
+```
+
+-   **PLAND y LPI:** Miches mantiene un bloque arbóreo continuo ($70.17\%$ total; $69.31\%$ en un solo parche). El Cercado cae por debajo del $50\%$.
+-   **ED y SHDI:** El Cercado ($189.66\text{ m/ha}$) y Loma de Cabrera ($180.70\text{ m/ha}$) presentan fuerte subdivisión perimetral y efecto de borde.
+
+------------------------------------------------------------------------
+
+## 4. Gráficos Comparativos: Composición y Fragmentación
+
+::: columns
+::: {.column width="50%"}
+```{r fig-cobertura, fig.width=6.2, fig.height=4.4}
+df_cob <- data.frame(
+  Municipio = factor(c("Miches", "Loma de Cabrera", "El Cercado"), levels = c("Miches", "Loma de Cabrera", "El Cercado")),
+  PLAND = c(70.17, 63.30, 49.53),
+  LPI = c(69.31, 60.20, 45.69)
+) |> pivot_longer(cols = c(PLAND, LPI), names_to = "Metrica", values_to = "Valor")
+
+ggplot(df_cob, aes(x = Municipio, y = Valor, fill = Metrica)) +
+  geom_col(position = position_dodge(width = 0.7), width = 0.6) +
+  geom_text(aes(label = paste0(Valor, "%")), position = position_dodge(width = 0.7), vjust = -0.4, fontface = "bold", size = 4) +
+  scale_fill_manual(values = c("PLAND" = "#2d6a4f", "LPI" = "#d97706"),
+                    labels = c("LPI (Parche Mayor)", "PLAND (Cobertura Arbórea)")) +
+  scale_y_continuous(limits = c(0, 82)) +
+  labs(title = "Dominancia y Conectividad Arbórea (%)", x = NULL, y = "Porcentaje (%)", fill = NULL) +
+  tema_limpio +
+  theme(legend.position = "top", legend.text = element_text(size = 12, face = "bold"))
+```
+:::
+
+::: {.column width="50%"}
+```{r fig-bordes, fig.width=6.2, fig.height=4.4}
+df_frag <- data.frame(
+  Municipio = factor(c("Miches", "Loma de Cabrera", "El Cercado"), levels = c("Miches", "Loma de Cabrera", "El Cercado")),
+  ED = c(134.62, 180.70, 189.66),
+  SHDI = c(1.157, 1.037, 1.282)
+)
+
+ggplot(df_frag, aes(x = Municipio, y = ED, fill = Municipio)) +
+  geom_col(width = 0.55) +
+  geom_text(aes(label = paste0(ED, " m/ha\n(SHDI: ", SHDI, ")")), vjust = -0.3, fontface = "bold", size = 4) +
+  scale_fill_manual(values = colores_mun) +
+  scale_y_continuous(limits = c(0, 230)) +
+  labs(title = "Densidad de Bordes (ED) y Shannon (SHDI)", x = NULL, y = "Densidad de Bordes (m/ha)") +
+  tema_limpio
+```
+:::
+:::
+
+------------------------------------------------------------------------
+
+## 5. Cuadrículas de 2 km (MAUP) y GLM de Poisson {background-color="#f7f9f7"}
+
+::: columns
+::: {.column width="50%"}
+### Escala y Unidad Areal Modificable (MAUP)
+
+-   **¿Por qué se usó?** Se subdividieron los municipios en **156 ventanas de** $2 \times 2\text{ km}$ ($\ge 50\%$ área interna: 49 Miches, 43 Loma de Cabrera, 64 El Cercado) para evaluar variabilidad interna [@WONG2009169].
+-   **¿Qué demostró?** Las métricas cambian según la escala de agregación y las celdas contiguas no son unidades independientes.
+:::
+
+::: {.column width="50%"}
+### GLM de Poisson: Vacíos en GBIF
+
+-   **¿Para qué se intentó usar?** Modelar conteos de riqueza florística ($S_i$) y abundancia ($N_i$) frente al paisaje y esfuerzo muestral [@gbiforg_user_occurrence_2026].
+-   **¿Qué demostró?** Solo existen **10 registros** en Miches (6 spp.), **11** en Loma (8 spp.) y **15** en El Cercado (12 spp.) en $<5$ ventanas (umbral mínimo: 8). Asumir ceros biológicos sesgaría el modelo.
+:::
+:::
+
+------------------------------------------------------------------------
+
+## 6. Contrastes No Paramétricos: Kruskal–Wallis y Wilcoxon
+
+::: columns
+::: {.column width="50%"}
+### Kruskal–Wallis (Prueba Global)
+
+-   **¿Por qué se usó?** Compara medianas entre los tres municipios sin exigir normalidad ni homogeneidad de varianzas en las ventanas.
+-   **¿Qué demostró?** Diferencias altamente significativas entre paisajes:
+    -   **ED (Bordes):** $H = 26.657, \; g.l. = 2, \; p < 0.0001$
+    -   **SHDI (Diversidad):** $H = 15.659, \; g.l. = 2, \; p = 0.0004$
+:::
+
+::: {.column width="50%"}
+### Wilcoxon con Ajuste de Holm
+
+-   **¿Por qué se usó?** Identifica qué pares de municipios difieren exactamente controlando el error Tipo I acumulado.
+-   **¿Qué demostró?**
+    -   **Bordes (ED):** Miches difiere de Loma ($p = 0.0001$) y El Cercado ($p < 0.0001$); estos dos no difieren entre sí ($p = 0.4468$).
+    -   **Diversidad (SHDI):** El Cercado supera a Loma ($p = 0.0003$) y Miches ($p = 0.0247$).
+:::
+:::
+
+------------------------------------------------------------------------
+
+## 7. Autocorrelación Espacial: Vecindad Reina e Índice de Moran
+
+::: columns
+::: {.column width="54%"}
+```{r fig-moran, fig.width=6.4, fig.height=4.4}
+df_moran <- data.frame(
+  Municipio = rep(c("Loma de Cabrera", "El Cercado", "Miches"), each = 2),
+  Metrica = rep(c("ED (Bordes)", "SHDI (Diversidad)"), times = 3),
+  Moran_I = c(0.4727, 0.4357, 0.4289, 0.3638, 0.3642, 0.5056)
+)
+df_moran$Municipio <- factor(df_moran$Municipio, levels = c("Miches", "Loma de Cabrera", "El Cercado"))
+
+ggplot(df_moran, aes(x = Municipio, y = Moran_I, fill = Metrica)) +
+  geom_col(position = position_dodge(width = 0.7), width = 0.6) +
+  geom_text(aes(label = sprintf("%.4f", Moran_I)), position = position_dodge(width = 0.7), vjust = -0.4, fontface = "bold", size = 3.8) +
+  geom_hline(yintercept = 0.36, linetype = "dashed", color = "#b91c1c", linewidth = 0.9) +
+  scale_fill_manual(values = c("ED (Bordes)" = "#1b4332", "SHDI (Diversidad)" = "#d97706")) +
+  scale_y_continuous(limits = c(0, 0.6)) +
+  labs(title = "Índice Global de Moran (I) — Todos p = 0.001",
+       subtitle = "Contigüidad Reina (8 vecinos) + 999 permutaciones Monte Carlo",
+       x = NULL, y = "Índice Global de Moran (I)", fill = NULL) +
+  tema_limpio +
+  theme(legend.position = "top", legend.text = element_text(size = 12, face = "bold"))
+```
+:::
+
+::: {.column width="46%"}
+### ¿Por qué se usó y qué demostró?
+
+-   **Vecindad Reina (*Queen*) + 999 Permutaciones Monte Carlo:** Evalúa dependencia espacial entre las 8 celdas adyacentes frente a 999 aleatorizaciones.
+-   **Resultado (**$I > 0.36, \; p = 0.001$): Autocorrelación positiva fuerte en todas las métricas y municipios.
+-   **Implicación:** Las ventanas contiguas **no son réplicas independientes**; exige **modelos espaciales autorregresivos**.
+:::
+:::
+
+------------------------------------------------------------------------
+
+## 8. Conclusiones, Reproducibilidad y Auditoría de IA {background-color="#f7f9f7"}
+
+::: columns
+::: {.column width="50%"}
+### Conclusiones Principales
+
+1.  **Contraste estructural:** Miches conserva una matriz arbórea continua ($70.17\%$), frente a la fragmentación de Loma de Cabrera ($180.70\text{ m/ha}$) y El Cercado ($189.66\text{ m/ha}$, $SHDI = 1.282$).
+2.  **Vacíos en GBIF:** La escasez de registros ($<5$ ventanas ocupadas) impide calibrar modelos GLM de riqueza vegetal.
+3.  **Dependencia espacial:** $I > 0.36$ ($p = 0.001$) exige modelos autorregresivos explícitos.
+:::
+
+::: {.column width="50%"}
+### Reproducibilidad y Auditoría de IA
+
+-   **Flujo abierto:** Ejecutado 100% en R (`analisis.Rmd`, `terra`, `sf`, `landscapemetrics`, `spdep`) y GEE (`exportar_worldcover_desde_gee.js`) con semilla `444444`.
+-   **Auditoría crítica de IA:** El autor purgó alucinaciones de software no utilizado (QGIS), corrigió la automatización de `bibliografia.bib` y verificó cada métrica contra `resultados/tablas/`.
+:::
+:::
+
+------------------------------------------------------------------------
+
+## 9. Referencias {#referencias .unnumbered}
+
+::: {#refs}
+:::
+
+------------------------------------------------------------------------
+
+##  {background-color="#132a1c"}
+
+::: {style="display: flex; justify-content: center; align-items: center; height: 620px; text-align: center;"}
+# MUCHAS GRACIAS {style="color: white; font-size: 3.2em; letter-spacing: 0.06em;"}
+:::
